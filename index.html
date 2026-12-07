@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./voice-map.css">
   <link rel="stylesheet" href="./viewer.css?v=first-lesson">
   <link rel="stylesheet" href="./lesson.css">
+  <link rel="stylesheet" href="./pitch-compare.css">
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
@@ -17,7 +18,7 @@
   <button class="quiet" id="source-open"><i data-icon="book"></i>자료 출처</button>
 </div></header>
 <main id="atlas" class="shell" data-mode="lesson">
-  <div class="intro"><h1>3D 발성 지도</h1><div class="mode-switch" role="group" aria-label="연습 방법"><button id="mode-lesson" aria-pressed="true">처음 따라 하기</button><button id="mode-explore" aria-pressed="false">자유 탐색</button></div></div>
+  <div class="intro"><h1>3D 발성 지도</h1><div class="mode-switch" role="group" aria-label="연습 방법"><button id="mode-lesson" aria-pressed="true">처음 따라 하기</button><button id="mode-compare" aria-pressed="false">두 음 비교</button><button id="mode-explore" aria-pressed="false">자유 탐색</button></div></div>
   <details id="settings"><summary>음과 발음 설정 <span id="settings-value"></span></summary>
   <section class="inputs" aria-label="발성 조건">
     <fieldset class="range-field"><legend>내가 편하게 내는 음역</legend>
@@ -36,6 +37,18 @@
     </fieldset>
   </section>
   </details>
+  <section id="pitch-compare" aria-label="같은 발음으로 두 음 비교" hidden>
+    <div class="compare-heading"><h2 id="compare-title"></h2><label>발음 <select id="compare-vowel" aria-label="두 음에 공통으로 쓸 발음"></select></label></div>
+    <div class="compare-toolbar">
+      <div class="views" role="group" aria-label="비교할 부위"><button data-area="voice" aria-pressed="true">발성 한눈에</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">배와 옆구리</button></div>
+      <div class="views" role="group" aria-label="비교할 호흡 단계"><button data-pair-phase="inhale" aria-pressed="false">들숨</button><button data-pair-phase="sound" aria-pressed="true">발성</button></div>
+    </div>
+    <p id="compare-help"></p>
+    <p id="compare-error" role="status" hidden></p>
+    <div class="compare-pair" id="compare-pair"></div>
+    <div class="compare-playback"><button id="compare-play" aria-pressed="false">동작 재생</button><label>동작 위치 <input type="range" id="compare-time" aria-label="두 모형의 공통 동작 위치" min="0" max="1" step=".005" value=".35"></label><button id="compare-reset">시점 초기화</button></div>
+    <p class="compare-foot">한쪽 몸을 돌리거나 확대하면 다른 쪽도 함께 움직여요. 몸 위의 표시를 누르면 두 음의 연습 방법을 읽을 수 있어요.</p>
+  </section>
   <div class="desk">
     <section id="lesson-panel" class="lesson-panel" aria-label="단계별 발성 연습">
       <div class="lesson-progress" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -80,6 +93,6 @@
 <footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
 <dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
 <noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="./voice-map.js?v=first-lesson" type="module"></script>
+<script src="./voice-map.js?v=pitch-pair" type="module"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import {effortCues} from './effort-cues.js?v=first-lesson';
 import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
+import {createPitchComparison,pitchBand} from './pitch-compare.js';
 
 const $=id=>document.getElementById(id);
 const buttons=selector=>Array.from(document.querySelectorAll(selector));
@@ -21,6 +22,7 @@ try {
   const s=JSON.parse(localStorage.getItem(savedKey));
   if (s&&validNote(s.low)&&validNote(s.high)&&s.low<s.high&&validNote(s.note)&&typeof s.text==='string'&&readSyllable(s.text)) {
     Object.assign(state,{low:s.low,high:s.high,note:s.note,text:s.text.trim().normalize('NFC'),personal:s.personal===true});
+    if(Array.isArray(s.pair)&&s.pair.length===2&&s.pair.every(validNote)&&s.pair[0]<s.pair[1])state.pair=s.pair;
   }
 } catch {}
 function save(){
@@ -28,6 +30,7 @@ function save(){
   try {localStorage.setItem(savedKey,JSON.stringify(state));} catch {}
 }
 let viewer,phase='inhale',running=false,frame=0,previewEnd=0,layers=true,region='diaphragm';
+let primaryRequested=false;
 let cursor=0, lastTime=0, speed=1, sectionEnd=null, selectedFrame='torso', audible=false;
 const lessonSteps=['prepare','inhale','sound','done'];
 let lessonStep='prepare';
@@ -47,8 +50,7 @@ function readSelection(){
   const syllable=readSyllable(state.text);
   const vowel=voiceById[syllable.vowelId];
   const valid=state.low<state.high;
-  const pos=(state.note-state.low)/(state.high-state.low);
-  const band=!valid||pos<0||pos>1?'outside':pos<1/3?'low':pos>2/3?'high':'mid';
+  const band=pitchBand(state.note,state.low,state.high);
   return {syllable,vowel,band,valid};
 }
 function press(el,on){el.setAttribute('aria-pressed',String(on));}
@@ -66,6 +68,7 @@ for (const id of ['low','high','note']){
 function setNote(id,n){
   if (!validNote(n)) return;
   stopPlayback();state[id]=n;
+  if(id==='note')delete state.pair;
   if(id!=='note')state.personal=true;
   $(id).value=String(n);save();selectionPreview(false);
 }
@@ -228,6 +231,9 @@ function playFrom(seconds,end=null,withSound=false){
   transportState();paintClock(true);frame=requestAnimationFrame(tick);
 }
 function selectionPreview(vowelChanged){
+  if($('atlas').dataset.mode==='compare'){
+    comparison.interrupt();render();comparison.refresh();return;
+  }
   if(lessonStep){
     render();
     if(vowelChanged&&readSelection().band!=='outside'){
@@ -313,22 +319,31 @@ function enterLesson(step,animate=true,frameMode=step==='sound'?'mouth':'torso')
   }
   renderLesson();
 }
-function switchMode(guided){
+const comparison=createPitchComparison({state,readSelection,noteName:name,solfege,hz,chooseText,save});
+function switchMode(mode){
+  if($('atlas').dataset.mode===mode)return;
   stopPlayback();showCue(null);
-  $('atlas').dataset.mode=guided?'lesson':'explore';
-  press($('mode-lesson'),guided);press($('mode-explore'),!guided);
-  $('settings').open=!guided;
-  if(guided){
+  comparison.leave();
+  $('atlas').dataset.mode=mode;
+  for(const key of ['lesson','explore','compare'])press($('mode-'+key),key===mode);
+  $('settings').open=mode==='explore';
+  if(mode==='compare'||location.hash==='#compare'){
+    const url=new URL(location.href);url.hash=mode==='compare'?'compare':'';history.replaceState(null,'',url);
+  }
+  $('settings-value').textContent=name(state.note)+'  ‘'+state.text+'’';
+  if(mode!=='compare')ensurePrimaryViewer();
+  if(mode==='lesson'){
     layers=true;press($('show-layers'),true);viewer?.setLayers(true);
     enterLesson('prepare');
   }else{
     lessonStep=null;viewer?.setLessonStep(null);
     $('lesson-cutaway').hidden=true;moveTract(false);
-    frameView('torso');cursor=0;paintClock(true);
+    if(mode==='compare'){comparison.open();}
+    else {frameView('torso');cursor=0;paintClock(true);}
   }
 }
-$('mode-lesson').onclick=()=>{if(!lessonStep)switchMode(true);};
-$('mode-explore').onclick=()=>{if(lessonStep)switchMode(false);};
+for(const mode of ['lesson','explore','compare'])$('mode-'+mode).onclick=()=>switchMode(mode);
+window.addEventListener('hashchange',()=>switchMode(location.hash==='#compare'?'compare':'lesson'));
 $('lesson-next').onclick=()=>{
   if(readSelection().band==='outside'){
     $('settings').open=true;$(readSelection().valid?'note':'high').focus();return;
@@ -364,13 +379,19 @@ for(const s of links){if(used.has(s.url))continue;used.add(s.url);const li=docum
 $('source-open').onclick=()=>$('sources').showModal();
 $('close').onclick=()=>$('sources').close();
 detail(region);render();enterLesson('prepare',false);
-try{
-  const {createViewer}=await import('./viewer.js?v=first-lesson');
-  viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
-    viewport.dataset.ready='true';
-    paintClock(true);
-  },key=>showCue(key===openedCue?null:key));
-  viewer.selectRegion(region);viewer.setLessonStep(lessonStep);viewer.frameBody(selectedFrame);viewer.setLayers(layers);setContext(positionAt(cursor).p);
-}catch(error){
-  const status=document.createElement('p');status.className='atlas-status';status.textContent='3D 모형을 열지 못했어요. 새로고침해 다시 시도하세요.';viewport.append(status);console.error(error);
+if(location.hash==='#compare')switchMode('compare');
+else ensurePrimaryViewer();
+async function ensurePrimaryViewer(){
+  if(primaryRequested)return;
+  primaryRequested=true;
+  try{
+    const {createViewer}=await import('./viewer.js?v=pitch-pair');
+    viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
+      viewport.dataset.ready='true';
+      if($('atlas').dataset.mode!=='compare')paintClock(true);
+    },key=>showCue(key===openedCue?null:key));
+    viewer.selectRegion(region);viewer.setLessonStep(lessonStep);viewer.frameBody(selectedFrame);viewer.setLayers(layers);setContext(positionAt(cursor).p);
+  }catch(error){
+    const status=document.createElement('p');status.className='atlas-status';status.textContent='3D 모형을 열지 못했어요. 새로고침해 다시 시도하세요.';viewport.append(status);console.error(error);
+  }
 }

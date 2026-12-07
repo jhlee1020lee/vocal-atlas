@@ -12,7 +12,7 @@ const preferredLeft=new Set(['tongue','lips','folds','diaphragm']);
 const svgNS='http://www.w3.org/2000/svg';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const oral=new Set(['jaw','tongue','lips']);
-export function createEffortOverlay(container,svg,onSelect) {
+export function createEffortOverlay(container,svg,onSelect,detailId='effort-insight') {
   const marks=new Map();
   const vector=new Vector3();
   let openAnchor=null;
@@ -29,7 +29,7 @@ export function createEffortOverlay(container,svg,onSelect) {
     const place=document.createElement('b'),type=document.createElement('span');head.append(glyph,place,type);
     const action=document.createElement('span');action.className='effort-action';
     button.append(head,action);container.append(button);
-    button.setAttribute('aria-controls','effort-insight');
+    button.setAttribute('aria-controls',detailId);
     button.onclick=()=>onSelect(key);
     return {line,ring,dot,button,place,type,action};
   }
@@ -58,6 +58,7 @@ export function createEffortOverlay(container,svg,onSelect) {
   function draw(camera,width,height,breath,blend,pose){
     if(container.hidden)return;
     const columns=[[],[]];
+    const compact=width<285&&container.parentElement.hasAttribute('data-pair');
     for(const [key,m] of marks){
       const jawOpen=key==='jaw'&&m.cue.kind==='engage';
       const middleTongue=key==='tongue'&&m.cue.place==='혀 가운데';
@@ -72,6 +73,18 @@ export function createEffortOverlay(container,svg,onSelect) {
       const outside=x<0||x>width||y<0||y>height;
       for(const e of [m.button,m.dot,m.ring,m.line])e.style.visibility=outside?'hidden':'visible';
       if(outside)continue;
+      if(compact){
+        const centerLabel=marks.size===3&&key==='neck';
+        const lowLabel=key==='abdomen'||(key==='ribs'&&marks.has('shoulder'))||
+          (key==='shoulder'&&marks.has('folds'))||(key==='neck'&&!centerLabel)||(key==='folds'&&marks.has('jaw'));
+        const top=lowLabel?height-m.button.offsetHeight-4:centerLabel?height*.49:4;
+        const left=centerLabel?4:(width-m.button.offsetWidth)/2;
+        const edge=top<y?top+m.button.offsetHeight:top;
+        m.button.style.left=left+'px';m.button.style.top=top+'px';
+        m.line.setAttribute('points',x+','+y+' '+(left+m.button.offsetWidth*.5)+','+edge);
+        for(const circle of [m.ring,m.dot]){circle.setAttribute('cx',x);circle.setAttribute('cy',y);}
+        continue;
+      }
       const left=preferredLeft.has(key)||(key==='jaw'&&m.cue.kind==='engage')||(key==='shoulder'&&marks.has('neck'));
       const frame=container.parentElement.dataset.frame;
       let labelY=y;

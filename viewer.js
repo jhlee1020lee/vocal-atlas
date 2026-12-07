@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAtlas } from './viewer-model.js';
-import {createEffortOverlay} from './effort-overlay.js?v=first-lesson';
+import {createEffortOverlay} from './effort-overlay.js?v=pitch-pair';
 import {splitEffortMuscles} from './effort-meshes.js';
 import {bindSkinMotion} from './skin-motion.js';
 import {effortCues} from './effort-cues.js?v=first-lesson';
@@ -98,7 +98,7 @@ function classify(part) {
   return 'muscle';
 }
 
-export function createViewer(container, onSelect, onReady, onCue) {
+export function createViewer(container, onSelect, onReady, onCue, options={}) {
   const surface = document.createElement('div');
   surface.className = 'atlas-surface';
   const floor = document.createElement('div');
@@ -116,7 +116,8 @@ export function createViewer(container, onSelect, onReady, onCue) {
   const airway=createAirway();
   const drawMotion=createMotionArrows(airway.svg);
   surface.append(floor,canvas,airway.svg,markers,status); container.append(surface);
-  const drawFoldInset=createFoldInset(surface);
+  const drawFoldInset=createFoldInset(options.foldHost||surface);
+  if(options.pair)surface.dataset.pair=options.pair;
   let webgl, software, failed = false;
   try {
     webgl = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
@@ -160,7 +161,8 @@ export function createViewer(container, onSelect, onReady, onCue) {
   let bodyHeight=1.74, pickedTarget=.87;
 
   let activeCues=new Map(),noteLabel='',frequency=261.6256,lessonStep=null;
-  const effortOverlay=createEffortOverlay(markers,wires,key=>onCue?.(key));
+  let pairCues=[];
+  const effortOverlay=createEffortOverlay(markers,wires,key=>onCue?.(key),options.detailId);
   markers.hidden=true;
 
   function choose(id) {
@@ -181,7 +183,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     lastAppearance=key;
     surface.dataset.band=band;surface.dataset.phase=phase;surface.dataset.vowel=vowel;surface.dataset.frame=framing;
     surface.dataset.lesson=lessonStep||'';
-    let cues=effortCues(vowel,band,phase);
+    let cues=options.pair?pairCues:effortCues(vowel,band,phase);
     if(lessonStep){
       if(band==='outside'||lessonStep==='prepare'||lessonStep==='done')cues=[];
       else if(lessonStep==='inhale')cues=cues.filter(c=>c.anchor==='ribs'||c.anchor==='diaphragm');
@@ -194,18 +196,18 @@ export function createViewer(container, onSelect, onReady, onCue) {
       const anchors=phase==='inhale'?['ribs','diaphragm','shoulder']:['abdomen','diaphragm','neck'];
       visibleCues=cues.filter(c=>anchors.includes(c.anchor));
     }else if(framing==='mouth')visibleCues=cues.filter(c=>['jaw','lips','tongue','folds','neck'].includes(c.anchor));
-    effortOverlay.update(visibleCues,phase==='sound'&&band!=='outside'?noteLabel:'');
+    effortOverlay.update(options.pair?cues:visibleCues,!options.pair&&phase==='sound'&&band!=='outside'?noteLabel:'');
     overlayList.length=0;
     for(const part of parts){
       const kind=part.userData.kind,anchor=cueFor(part);
       const cue=layers&&activeCues.get(anchor), tone=cue&&cueMaterials[cue.kind];
       part.userData.cueHit=cue?anchor:null;
       const isBone=kind==='bone'||part.name==='mandible';
-      const showBreath=layers&&band!=='outside'&&phase!=='rest'&&lessonStep!=='prepare'&&!(lessonStep&&framing==='mouth');
+      const showBreath=layers&&band!=='outside'&&phase!=='rest'&&lessonStep!=='prepare'&&!(lessonStep&&framing==='mouth')&&(!options.pair||framing==='torso');
       const internal=['lung','trachea','bronchi'].includes(kind);
       const breathMat=showBreath?(kind==='diaphragm'?cueMaterials.motion.ghost:kind==='lung'?lungGlass:
         kind==='trachea'||kind==='bronchi'?airGlass:part.name==='rib_bones'?ribGlass:null):null;
-      part.visible=lessonStep?kind==='skin':!internal&&part.name!=='skin_body';
+      part.visible=lessonStep||options.pair?kind==='skin':!internal&&part.name!=='skin_body';
       part.material=tone?tone.solid:kind==='diaphragm'&&showBreath?cueMaterials.motion.solid:isBone?materials.bone:kind==='skin'?materials.skin:framing==='torso'?shell:materials.muscle;
       const copy=overlays.get(part);
       if(copy){
@@ -222,10 +224,11 @@ export function createViewer(container, onSelect, onReady, onCue) {
   function placeCamera() {
     const aspect=width/height;
     const baseline=Math.max(bodyHeight*1.115,.78/aspect);
-    const half=baseline/(2*magnify);
+    const compactOverview=options.pair&&framing==='voice'&&width<285;
+    const half=baseline/(2*magnify)*(compactOverview?1.15:1);
     camera.left=-half*aspect; camera.right=half*aspect; camera.top=half; camera.bottom=-half;
     const focusWeight=bounded((magnify-1)/.85,0,1);
-    camAim.set(0,bodyHeight*.50+(pickedTarget-bodyHeight*.50)*focusWeight+panY,framing==='mouth'?.042:0);
+    camAim.set(0,bodyHeight*.50+(pickedTarget-bodyHeight*.50+(compactOverview?.045:0))*focusWeight+panY,framing==='mouth'?.042:0);
     camera.position.set(Math.sin(yaw)*Math.cos(pitch)*4,Math.sin(pitch)*4,Math.cos(yaw)*Math.cos(pitch)*4).add(camAim);
     camera.lookAt(camAim); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     projected.set(0,.003,0).project(camera);
@@ -250,7 +253,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     }
     airway.render(camera,width,height,phase,progress,ready&&layers&&band!=='outside');
     drawMotion(camera,width,height,phase,progress,band,vowel,ready&&layers,framing);
-    drawFoldInset(phase,progress,ready&&layers&&!lessonStep&&band!=='outside'&&framing==='mouth',frequency);
+    drawFoldInset(phase,progress,ready&&layers&&!lessonStep&&band!=='outside'&&(options.pair?framing==='voice':framing==='mouth'),frequency);
     const excursion=band==='outside'?0:expansion(phase,progress);
     effortOverlay.draw(camera,width,height,excursion,band==='outside'?0:oralBlend(phase,progress),oralPoses[vowel]);
   }
@@ -277,7 +280,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
   }
   function shapeFolds() {
     const pose=band==='outside'?'rest':phase;
-    const aperture=pose==='sound'&&framing!=='mouth'?0:.003*foldGap(pose,progress,frequency);
+    const aperture=pose==='sound'&&framing!=='mouth'&&framing!=='voice'?0:.003*foldGap(pose,progress,frequency);
     if (!foldRest || lastFoldPose===aperture) return;
     lastFoldPose=aperture;
     const {geometry,original,side,bounds}=foldRest;
@@ -297,7 +300,8 @@ export function createViewer(container, onSelect, onReady, onCue) {
     const pose={...v,height:v.height*blend,forward:v.forward*blend,opening:quietMouth.opening+(v.opening-quietMouth.opening)*blend};
     shapeTongue(pose,vowel+blend);shapeFolds();
     for(const deform of skinMotions){
-      deform(lessonStep?breath:0,lessonStep?pose.opening-quietMouth.opening:0,lessonStep&&pose.round?blend:0);
+      const skinVisible=lessonStep||options.pair;
+      deform(skinVisible?breath:0,skinVisible?pose.opening-quietMouth.opening:0,skinVisible&&pose.round?blend:0);
     }
     if(diaphragmRest&&diaphragmRest.breath!==breath){
       const {attr,ys,drops}=diaphragmRest;
@@ -354,7 +358,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
   }
   function frameBody(mode){
     framing=mode;
-    const preset=mode==='mouth'?[lessonStep?-.98:.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:[.46,2.48,1.34];
+    const preset=mode==='voice'?[-.32,2.4,1.355]:mode==='mouth'?[lessonStep||options.pair?-.98:.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:options.pair?[.46,3,1.26]:[.46,2.48,1.34];
     [yaw,magnify,pickedTarget]=preset;panY=0;pitch=.055;
     setAppearance();updatePose();schedule();
   }
@@ -368,7 +372,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     if (!first) return;
     const anchor=first.object.userData.cueHit;
     if(layers&&anchor&&activeCues.has(anchor)&&onCue){onCue(anchor);return;}
-    if(lessonStep)return;
+    if(lessonStep||options.pair)return;
     let loc=first.object.userData.location;
     if (!loc) {
       const rel=first.point.y/bodyHeight;
@@ -378,7 +382,8 @@ export function createViewer(container, onSelect, onReady, onCue) {
     }
     choose(loc);
   }
-  function zoom(factor) { magnify=bounded(magnify*factor,.78,8); schedule(); }
+  function syncCamera(){options.onCamera?.({yaw,pitch,magnify,panY,pickedTarget});}
+  function zoom(factor) { magnify=bounded(magnify*factor,.78,8);syncCamera();schedule(); }
   const pointers=new Map();
   let gesture=null;
   canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -402,6 +407,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
       if (!gesture.moved) return;
       if (gesture.pan) panY=bounded(panY+dy*bodyHeight/(height*magnify),-.85,.85);
       else { yaw-=dx*.009; pitch=bounded(pitch+dy*.006,-.55,.78); }
+      syncCamera();
     }
     schedule();
   });
@@ -501,6 +507,8 @@ export function createViewer(container, onSelect, onReady, onCue) {
     selectRegion,
     focusRegion,
     frameBody,
+    setCamera(pose){({yaw,pitch,magnify,panY,pickedTarget}=pose);schedule();},
+    setPairCues(cues){pairCues=cues;lastAppearance='';setAppearance();},
     setLessonStep(step){lessonStep=step;setAppearance();schedule();},
     setOpenCue:effortOverlay.setOpen,
     setVoiceContext({vowel:v,band:b,phase:p,progress:t,noteLabel:n,pitchHz}={}){
@@ -512,7 +520,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     setView(id) { yaw=id==='side'?Math.PI/2:id==='back'?Math.PI:0; pitch=initialPitch;panY=0;schedule(); },
     zoom,
     reset() { yaw=defaultYaw;pitch=initialPitch;magnify=1;panY=0;schedule(); },
-    orbit(radians) { yaw+=radians;schedule(); },
+    orbit(radians) { yaw+=radians;syncCamera();schedule(); },
     setPhase(id,t=0) {setVoice(undefined,undefined,id,t);},
     setLayers(enabled) { if(layers!==!!enabled){layers=!!enabled;setAppearance();} }
   };
