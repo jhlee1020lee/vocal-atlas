@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAtlas } from './viewer-model.js';
-import {createEffortOverlay} from './effort-overlay.js';
+import {createEffortOverlay} from './effort-overlay.js?v=motion1';
 import {splitEffortMuscles} from './effort-meshes.js';
-import {effortCues} from './effort-cues.js';
+import {effortCues} from './effort-cues.js?v=motion1';
 import {expansion,ribWidth,ribLift,diaphragmDrop,oralBlend,createMotionArrows,createFoldInset,foldGap} from './breath-motion.js';
 
 const coordinates = {

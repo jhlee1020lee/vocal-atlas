@@ -2,7 +2,7 @@ import {vowels, regions, sources, tractDiagram} from './guide.js';
 import {icon} from './icons.js';
 import {enableAudio, silence, sound} from './sound.js';
 import {getVoiceCues, voiceSources} from './voice-cues.js';
-import {effortCues} from './effort-cues.js';
+import {effortCues} from './effort-cues.js?v=motion1';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
 
@@ -277,7 +277,7 @@ $('source-open').onclick=()=>$('sources').showModal();
 $('close').onclick=()=>$('sources').close();
 detail(region);render();
 try{
-  const {createViewer}=await import('./viewer.js');
+  const {createViewer}=await import('./viewer.js?v=motion1');
   viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
     viewport.dataset.ready='true';
     if(!motion.matches&&!document.hidden&&readSelection().band!=='outside')playFrom(0);
