@@ -61,7 +61,7 @@ const bandCues = {
       detail: '소리를 시작하면 후두 안 근육이 성대를 가까이 모으고, 폐에서 올라오는 공기에 성대가 떨려요.',
     },
     breath: {
-      anchor: 'abdomen', kind: 'engage', place: '배와 옆구리', action: '숨 고르게 보내기',
+      anchor: 'abdomen', kind: 'engage', place: '배와 옆구리', action: '옆구리가 천천히 돌아와요',
       detail: '갈비뼈 주변과 배의 근육이 함께 날숨을 조절해요. 옆구리에 손을 가볍게 얹고 한 음을 이을 때 어떻게 움직이는지 느껴 보세요.',
     },
     release: {
@@ -87,7 +87,7 @@ const bandCues = {
 
 const inhaleCues = [
   {
-    anchor: 'ribs', kind: 'engage', place: '아랫갈비', action: '넓어지며 들이쉬기',
+    anchor: 'ribs', kind: 'engage', place: '아랫갈비', action: '손바닥 사이가 벌어져요',
     detail: '양손을 아랫갈비뼈 옆에 가볍게 대고 숨을 들이쉬어요. 갈비뼈를 억지로 벌리지 않아도 손 사이가 조금 넓어져요.',
   },
   {
@@ -127,7 +127,9 @@ export function effortCues(vowel, band, phase) {
 
   const mouth = mouthCues[vowel];
   const { folds, breath, release } = bandCues[band];
-  const cues = [mouth, folds, breath, release];
+  const dome={anchor:'diaphragm',kind:'motion',place:'횡격막',action:'서서히 올라와요',
+    detail:'한 음을 잇는 동안 갈비뼈와 배의 움직임이 날숨의 속도를 조절해요. 횡격막은 차츰 둥근 모양으로 돌아와요. 손으로는 옆구리의 변화를 느껴 보세요.'};
+  const cues = [mouth, folds, breath, release, dome];
   if (phase === 'sound') {
     cues.push(mouth.anchor === 'jaw' || band === 'high' ? shoulderRelease : jawRelease);
   }

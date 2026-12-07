@@ -16,7 +16,7 @@
   <button class="quiet" id="source-open"><i data-icon="book"></i>자료 출처</button>
 </div></header>
 <main class="shell">
-  <div class="intro"><h1>3D 발성 지도</h1><p>내 음역과 부를 음, 발음을 고르면 전신 모형에서 호흡과 근육의 움직임을 볼 수 있어요.</p></div>
+  <div class="intro"><h1>3D 발성 지도</h1><p>한 음을 부르는 동안 갈비뼈, 횡격막, 입이 움직이는 모습을 보고 내 몸의 감각과 비교해 보세요.</p></div>
   <section class="inputs" aria-label="발성 조건">
     <fieldset class="range-field"><legend>내가 편하게 내는 음역</legend>
       <div class="input-row"><label class="select-label"><span>낮은 음</span><select id="low" aria-label="편하게 내는 가장 낮은 음"></select></label><span class="to">~</span><label class="select-label"><span>높은 음</span><select id="high" aria-label="편하게 내는 가장 높은 음"></select></label></div>
@@ -36,20 +36,23 @@
   <div class="desk">
     <section class="model-panel" aria-label="회전하는 3D 인체와 호흡">
       <div class="map-key"><div class="map-context"><strong id="model-note"></strong><span id="model-phase"></span></div><div class="effort-key" aria-label="몸 위 표시의 뜻"><span data-kind="engage"><i></i>가볍게 쓰기</span><span data-kind="release"><i></i>힘 빼기</span><span data-kind="motion"><i></i>몸의 움직임</span></div></div>
+      <div class="transport"><div class="phase-line"><div class="phase-tabs" aria-label="호흡 단계"><button data-phase="inhale">들숨</button><button data-phase="sound">발성</button><button data-phase="rest">쉬기</button></div><div class="motion-tools"><button id="slow" title="절반 속도로 보기" aria-pressed="false">0.5배속</button><button id="play" class="play-button"><i data-icon="play"></i><span>반복 재생</span></button></div></div>
+        <label class="motion-scrub"><span>동작 위치</span><input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="호흡 동작 시점"><output id="clock">0.0초</output></label></div>
+      <p class="model-feel"><strong>느낌</strong><span id="feel-now"></span></p>
       <div class="stage">
-        <div class="stage-head"><div class="stage-title"><i data-icon="cube"></i><h2>전신 모형</h2></div>
+        <div class="stage-head"><div class="views framing" aria-label="확대할 부위"><button data-frame="torso" aria-pressed="true">호흡근</button><button data-frame="mouth" aria-pressed="false">입과 성대</button><button data-frame="body" aria-pressed="false">전신</button></div>
           <div class="views" aria-label="보는 방향"><button data-view="front" aria-pressed="true">정면</button><button data-view="side" aria-pressed="false">옆면</button><button data-view="back" aria-pressed="false">뒷면</button></div>
         </div>
         <div id="viewport" tabindex="0" aria-label="3D 인체. 드래그하거나 좌우 방향키로 회전하고 더하기와 빼기 키로 확대하거나 축소하세요."></div>
         <div class="effort-insight" id="effort-insight" hidden><button id="dismiss-cue" aria-label="부위 설명 닫기"><i data-icon="x"></i></button><strong id="insight-title"></strong><p id="insight-text"></p></div>
         <div class="stage-foot"><span><i data-icon="orbit"></i>드래그로 회전</span><div class="camera"><button id="zoom-in" aria-label="확대" title="확대"><i data-icon="plus"></i></button><button id="zoom-out" aria-label="축소" title="축소"><i data-icon="minus"></i></button><button id="reset" aria-label="전신으로 돌아가기" title="전신으로 돌아가기"><i data-icon="reset"></i></button></div><button id="show-layers" aria-pressed="true"><i data-icon="layers"></i>힘 표시</button></div>
       </div>
-      <div class="transport"><div class="phase-line"><button id="play" class="play-button"><i data-icon="play"></i><span>동작 재생</span></button><div class="phase-tabs" aria-label="호흡 단계"><button data-phase="inhale">들숨</button><button data-phase="sound" aria-pressed="true">발성</button><button data-phase="rest">쉬기</button></div></div>
-        <div class="timeline" aria-hidden="true"><div></div></div><p id="phase-caption"></p>
-      </div>
+      <div class="flow-key"><span class="flow-bead" aria-hidden="true"></span><span id="phase-caption"></span></div>
+      <div class="motion-legend"><span class="touch-key"><i class="legend-touch" aria-hidden="true">◎</i>손을 댈 곳</span><span><i class="legend-arrow" aria-hidden="true">↗</i>몸의 이동 방향</span><span><i class="legend-dots" aria-hidden="true">● ●</i>공기의 흐름</span><span><i class="legend-dash" aria-hidden="true"></i>시작할 때 횡격막</span></div>
     </section>
     <section class="readout" aria-label="선택한 발성의 몸 안내">
       <div class="read-head"><div class="chosen"><h2 id="selection"></h2><span id="frequency"></span></div><p id="summary"></p></div>
+      <div class="sense-card"><h3>몸으로 느껴보기</h3><strong id="sense-main"></strong><p id="sense-check"></p><p id="sense-mouth"></p></div>
       <div id="body-cues"></div>
       <div class="release"><i data-icon="bulb"></i><p id="release"></p></div>
       <details id="anatomy-detail" class="detail"><summary>부위별로 자세히 보기</summary>
@@ -62,7 +65,7 @@
     </section>
   </div>
 </main>
-<footer class="shell"><p>몸 위의 표시는 선택한 음과 발음을 내는 예시예요. 실제로 쓰는 힘은 소리 크기와 개인의 발성에 따라 달라요.</p><span>Vocal Atlas</span></footer>
+<footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
 <dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
 <noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
 <script src="./voice-map.js" type="module"></script>

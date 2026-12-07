@@ -3,6 +3,7 @@ import {icon} from './icons.js';
 import {enableAudio, silence, sound} from './sound.js';
 import {getVoiceCues, voiceSources} from './voice-cues.js';
 import {effortCues} from './effort-cues.js';
+import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
 
 const $=id=>document.getElementById(id);
@@ -25,7 +26,10 @@ function save(){
   if (state.low>=state.high) return;
   try {localStorage.setItem(savedKey,JSON.stringify(state));} catch {}
 }
-let viewer,phase='sound',running=false,frame=0,startTime=0,lastRender=-1,previewEnd=0,layers=true,region='diaphragm';
+let viewer,phase='sound',running=false,frame=0,previewEnd=0,layers=true,region='diaphragm';
+let cursor=3.6, lastTime=0, speed=1, sectionEnd=null, selectedFrame='torso', audible=false;
+const startAt={inhale:0,sound:2,rest:6};
+const duration={inhale:2,sound:4,rest:2};
 const poses={inhale:.78,sound:.42,rest:0};
 const stageNames={inhale:'숨을 들이쉴 때',sound:'소리를 낼 때',rest:'쉴 때'};
 const phaseLabels={inhale:'들숨',sound:'발성',rest:'쉬기'};
@@ -58,15 +62,15 @@ for (const id of ['low','high','note']){
 }
 function setNote(id,n){
   if (!validNote(n)) return;
-  cancel();state[id]=n;
+  stopPlayback();state[id]=n;
   if(id!=='note')state.personal=true;
-  $(id).value=String(n);save();render();
+  $(id).value=String(n);save();selectionPreview();
 }
 $('down').onclick=()=>setNote('note',state.note-1);
 $('up').onclick=()=>setNote('note',state.note+1);
 $('vowels').innerHTML=['a','eo','o','u','eu','i','e'].map(k=>'<button type="button" data-vowel="'+k+'">'+voiceById[k].ko+'</button>').join('');
 function chooseText(text){
-  cancel();state.text=text;save();$('syllable').value=text;$('syllable-error').textContent='';$('syllable').removeAttribute('aria-invalid');render();
+  stopPlayback();state.text=text;save();$('syllable').value=text;$('syllable-error').textContent='';$('syllable').removeAttribute('aria-invalid');selectionPreview();
 }
 buttons('#vowels button').forEach(b=>b.onclick=()=>chooseText(voiceById[b.dataset.vowel].ko));
 $('syllable-form').onsubmit=e=>{
@@ -89,7 +93,7 @@ function detail(id,focus=false){
   const part=regions[id];
   $('part-name').textContent=part.name;$('part-action').textContent=part.action;$('part-practice').textContent=part.practice;
   buttons('[data-part]').forEach(b=>press(b,b.dataset.part===id));
-  if(focus){viewer?.focusRegion(id);viewDirection('');}
+  if(focus){viewer?.focusRegion(id);selectedFrame='detail';markFrame();viewDirection('');updateFeel();}
   else viewer?.selectRegion(id);
 }
 function showDetail(id,focus,fromModel=false){
@@ -105,7 +109,7 @@ $('look-at').onclick=()=>showDetail(region,true);
 
 function setContext(progress){
   const {vowel,band}=readSelection();
-  viewer?.setVoiceContext({vowel:vowel.id,band,phase,progress:progress??poses[phase],noteLabel:name(state.note)});
+  viewer?.setVoiceContext({vowel:vowel.id,band,phase,progress:progress??poses[phase],noteLabel:name(state.note),pitchHz:hz(state.note)});
 }
 let openedCue=null;
 function showCue(anchor){
@@ -128,6 +132,13 @@ $('dismiss-cue').onclick=()=>{
   const previous=openedCue;showCue(null);
   document.querySelector('.effort-tag[data-anchor="'+previous+'"]')?.focus({preventScroll:true});
 };
+function updateFeel(){
+  const {vowel,band}=readSelection();
+  const sense=sensation(vowel.id,band,phase);
+  $('sense-main').textContent=sense.main;$('sense-check').textContent=sense.check;
+  $('sense-mouth').textContent=sense.mouth;$('sense-mouth').hidden=!sense.mouth;
+  $('feel-now').textContent=phase==='sound'&&selectedFrame==='mouth'&&sense.mouth?sense.mouth:sense.main;
+}
 function showPhase(next,progress){
   phase=next;
   const {vowel,band,valid}=readSelection();
@@ -140,7 +151,7 @@ function showPhase(next,progress){
   $('model-phase').textContent=band==='outside'?'듣기만':phaseLabels[phase]+held;
   $('phase-caption').textContent=band==='outside'?'기준음을 듣고 편한 음역 안에서 다시 골라 보세요.':stageNames[phase]+'  /  '+stageCaption[phase];
   $('summary').textContent=stageNames[phase]+(valid?'  /  '+(state.personal?'내 음역':'예시 음역')+' '+bandNames[band]:'  /  음역을 확인하세요');
-  setContext(progress);
+  updateFeel();setContext(progress);
   if(openedCue)showCue(openedCue);
 }
 function render(){
@@ -150,6 +161,7 @@ function render(){
   $('range-hint').classList.toggle('warning',!valid);
   $('band').textContent=!valid?'음역을 입력하면 위치가 표시돼요.':band==='outside'?'고른 음역 밖이에요. 기준음으로 들어 보세요.':(state.personal?'내 음역':'예시 음역')+'의 '+bandNames[band];
   $('band').classList.toggle('warning',valid&&band==='outside');
+  for(const control of [$('play'),$('slow'),$('scrub'),...buttons('.phase-tabs button')])control.disabled=band==='outside';
   $('down').disabled=state.note===21;$('up').disabled=state.note===108;
   buttons('#vowels button').forEach(b=>press(b,state.text===voiceById[b.dataset.vowel].ko));
   $('selection').textContent=name(state.note)+'로 ‘'+state.text+'’';
@@ -163,50 +175,89 @@ function render(){
   const custom=state.text!==vowel.ko;
   $('syllable-cue').hidden=!custom;
   $('syllable-cue').textContent=custom?'‘'+state.text+'’에서 길게 부르는 ‘'+vowel.ko+'’ 부분을 모형과 소리로 보여줘요. '+syllable.steps.join(' '):'';
-  showPhase(phase);
+  showPhase(phase,positionAt(cursor).p);
 }
 function silencePreview(){
   clearTimeout(previewEnd);previewEnd=0;press($('hear'),false);silence();
 }
-function cancel(){
-  running=false;cancelAnimationFrame(frame);frame=0;lastRender=-1;
-  silencePreview();$('play').innerHTML=icon('play')+'<span>동작 재생</span>';press($('play'),false);
-  document.querySelector('.timeline div').style.width='0%';
+function positionAt(seconds){
+  const stage=seconds<2?'inhale':seconds<6?'sound':'rest';
+  return {stage,p:Math.max(0,Math.min(1,(seconds-startAt[stage])/duration[stage]))};
+}
+function paintClock(force=false){
+  const {stage,p}=positionAt(cursor);
+  if(force||stage!==phase){
+    showPhase(stage,p);
+    if(running&&audible&&stage==='sound'&&readSelection().band!=='outside')sound(readSelection().vowel,(6-cursor)/speed,hz(state.note));
+    else if(stage!=='sound')silencePreview();
+  }else viewer?.setPhase(stage,p);
+  $('scrub').value=cursor.toFixed(2);
+  $('scrub').setAttribute('aria-valuetext',phaseLabels[stage]+' '+(p*duration[stage]).toFixed(1)+'초');
+  $('clock').textContent=cursor.toFixed(1)+'초';
+}
+function transportState(){
+  $('play').innerHTML=icon(running?'stop':'play')+'<span>'+(running?'멈춤':'반복 재생')+'</span>';
+  press($('play'),running);
+}
+function stopPlayback(){
+  running=false;cancelAnimationFrame(frame);frame=0;lastTime=0;sectionEnd=null;audible=false;
+  silencePreview();transportState();
 }
 function tick(now){
   if(!running)return;
-  const t=(now-startTime)/1000;
-  if(t>=8){cancel();showPhase('rest');document.querySelector('.timeline div').style.width='100%';return;}
-  const next=t<2?'inhale':t<6?'sound':'rest';
-  const p=next==='inhale'?t/2:next==='sound'?(t-2)/4:(t-6)/2;
-  if(phase!==next||lastRender<0){
-    showPhase(next,p);
-    if(next==='sound')sound(readSelection().vowel,6-t,hz(state.note));
-    if(next==='rest')silence();
-  }
-  if(now-lastRender>40||lastRender<0){
-    if(!motion.matches)viewer?.setPhase(phase,p);
-    document.querySelector('.timeline div').style.width=(t/8*100)+'%';lastRender=now;
+  if(now-lastTime>=42){
+    cursor+=(now-lastTime)*speed/1000;lastTime=now;
+    if(sectionEnd!==null&&cursor>=sectionEnd){
+      cursor=sectionEnd-.001;paintClock();stopPlayback();return;
+    }
+    cursor%=8;paintClock();
   }
   frame=requestAnimationFrame(tick);
 }
+function playFrom(seconds,end=null,withSound=false){
+  stopPlayback();cursor=seconds;sectionEnd=end;
+  if(readSelection().band==='outside'){paintClock(true);return;}
+  running=true;lastTime=performance.now();audible=withSound;
+  if(withSound)enableAudio();
+  transportState();paintClock(true);frame=requestAnimationFrame(tick);
+}
+function selectionPreview(){
+  cursor=2.001;phase='sound';render();
+  if(viewer&&!motion.matches)playFrom(cursor,6);
+  else {cursor=3.6;paintClock(true);}
+}
 $('play').onclick=()=>{
-  if(running){cancel();showPhase(phase);return;}
-  cancel();enableAudio();running=true;startTime=performance.now();lastRender=-1;
-  $('play').innerHTML=icon('stop')+'<span>재생 중지</span>';press($('play'),true);tick(startTime);
+  if(running){stopPlayback();return;}
+  playFrom(cursor>=7.98?0:cursor,null,true);
 };
-buttons('.phase-tabs button').forEach(b=>b.onclick=()=>{cancel();showPhase(b.dataset.phase);});
+$('slow').onclick=()=>{
+  speed=speed===1?.5:1;press($('slow'),speed===.5);
+  if(running){lastTime=performance.now();paintClock(true);}
+};
+$('scrub').oninput=e=>{stopPlayback();cursor=Number(e.target.value);paintClock(true);};
+buttons('.phase-tabs button').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.phase;
+  if(motion.matches){stopPlayback();cursor=startAt[id]+duration[id]*poses[id];paintClock(true);}
+  else playFrom(startAt[id],startAt[id]+duration[id]);
+});
 $('hear').onclick=()=>{
-  const previously=previewEnd!==0;cancel();
+  const previously=previewEnd!==0;stopPlayback();
   if(previously)return;
-  enableAudio();showPhase('sound');sound(readSelection().vowel,1.35,hz(state.note));
+  cursor=3.6;paintClock(true);enableAudio();sound(readSelection().vowel,1.35,hz(state.note));
   press($('hear'),true);previewEnd=setTimeout(silencePreview,1400);
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();showPhase(phase);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
+motion.addEventListener('change',()=>{if(motion.matches)stopPlayback();});
+function markFrame(){buttons('button[data-frame]').forEach(b=>press(b,b.dataset.frame===selectedFrame));}
+function frameView(mode){
+  selectedFrame=mode;markFrame();viewer?.frameBody(mode);
+  viewDirection('');showCue(null);updateFeel();
+}
+buttons('button[data-frame]').forEach(b=>b.onclick=()=>frameView(b.dataset.frame));
 function viewDirection(id){buttons('[data-view]').forEach(b=>press(b,b.dataset.view===id));}
 buttons('[data-view]').forEach(b=>b.onclick=()=>{viewer?.setView(b.dataset.view);viewDirection(b.dataset.view);});
 $('zoom-in').onclick=()=>viewer?.zoom(1.2);$('zoom-out').onclick=()=>viewer?.zoom(1/1.2);
-function resetView(){viewer?.reset();viewer?.setView('front');viewDirection('front');}
+function resetView(){frameView('body');viewer?.setView('front');viewDirection('front');}
 $('reset').onclick=resetView;
 $('show-layers').onclick=()=>{layers=!layers;press($('show-layers'),layers);viewer?.setLayers(layers);if(!layers)showCue(null);};
 const viewport=$('viewport');
@@ -227,8 +278,12 @@ $('close').onclick=()=>$('sources').close();
 detail(region);render();
 try{
   const {createViewer}=await import('./viewer.js');
-  viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>viewport.dataset.ready='true',key=>showCue(key===openedCue?null:key));
-  viewer.setView('front');viewer.selectRegion(region);setContext();
+  viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
+    viewport.dataset.ready='true';
+    if(!motion.matches&&!document.hidden&&readSelection().band!=='outside')playFrom(0);
+    else paintClock(true);
+  },key=>showCue(key===openedCue?null:key));
+  viewer.selectRegion(region);frameView('torso');setContext(positionAt(cursor).p);
 }catch(error){
   const status=document.createElement('p');status.className='atlas-status';status.textContent='3D 모형을 열지 못했어요. 새로고침해 다시 시도하세요.';viewport.append(status);console.error(error);
 }

@@ -13,7 +13,7 @@ https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20130619/
 
 The original 3.0 files also carry a CC Attribution-Share Alike 2.1 Japan notice:
 https://creativecommons.org/licenses/by-sa/2.1/jp/
-This adaptation of the 3D geometry in anatomy.glb is made available under CC BY-SA 4.0:
+The adapted geometry in anatomy.glb and respiration.glb is made available under CC BY-SA 4.0:
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Adaptation for Vocal Atlas: selected surface, skeletal, and muscular structures were decimated,
@@ -22,6 +22,8 @@ scaled to 1.74 display units. Internal tongue and laryngeal structures from rele
 registered against the mandible, hyoid and thyroid cartilage of release 3.0.
 The skin was split into head and body sections. The model depicts one anatomical reference.
 Node metadata identifies the source structures and triangle ranges.
+The supplementary respiration.glb uses the five lung lobes, trachea and bronchial
+tree from release 3.0, simplified and transformed into the same coordinate system.
 
 Original article
 Mitsuhashi N et al. BodyParts3D: 3D structure database for anatomical concepts.

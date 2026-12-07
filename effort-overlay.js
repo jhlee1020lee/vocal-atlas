@@ -1,4 +1,5 @@
 import {Vector3} from './vendor/three.module.min.js';
+import {ribWidth,ribLift,diaphragmDrop} from './breath-motion.js';
 
 // Positions use the viewer's normalized 1.74 m anatomy space.
 const landmarks={
@@ -54,28 +55,35 @@ export function createEffortOverlay(container,svg,onSelect) {
       mark.button.setAttribute('aria-expanded',String(openAnchor===cue.anchor));
     }
   }
-  function draw(camera,width,height,breath){
+  function draw(camera,width,height,breath,blend,pose){
     if(container.hidden)return;
     const columns=[[],[]];
     for(const [key,m] of marks){
       const jawOpen=key==='jaw'&&m.cue.kind==='engage';
       const middleTongue=key==='tongue'&&m.cue.place==='혀 가운데';
       vector.fromArray(jawOpen?[.0395,1.555,.0426]:middleTongue?[.003,1.5661,.0508]:landmarks[key]);
-      if(key==='diaphragm')vector.y-=.014*breath;
-      if(key==='ribs')vector.x*=1+.018*breath;
+      if(key==='diaphragm')vector.y-=breath*diaphragmDrop(vector.x,vector.y,vector.z);
+      if(key==='ribs'){vector.x*=ribWidth(breath);vector.y+=ribLift(breath);vector.z*=1+.055*breath;}
+      if(key==='abdomen'){vector.x*=1+.041*breath;vector.z*=1+.076*breath;}
+      if(key==='jaw')vector.y-=.007*(.28+(pose.opening-.28)*blend);
+      if(key==='lips'&&pose.round)vector.z+=.006*blend;
       vector.project(camera);
       const x=(1+vector.x)*width/2,y=(1-vector.y)*height/2;
       const outside=x<0||x>width||y<0||y>height;
       for(const e of [m.button,m.dot,m.ring,m.line])e.style.visibility=outside?'hidden':'visible';
       if(outside)continue;
       const left=preferredLeft.has(key)||(key==='jaw'&&m.cue.kind==='engage')||(key==='shoulder'&&marks.has('neck'));
-      columns[left?0:1].push({m,x,y,h:m.button.offsetHeight,w:m.button.offsetWidth,oral:oral.has(key)});
+      const frame=container.parentElement.dataset.frame;
+      let labelY=y;
+      if(width<500&&frame==='torso'&&['diaphragm','ribs'].includes(key))labelY+=62;
+      if(width<500&&frame==='mouth'&&oral.has(key))labelY-=44;
+      columns[left?0:1].push({m,x,y,labelY,h:m.button.offsetHeight,w:m.button.offsetWidth,oral:oral.has(key)});
     }
     for(const [side,items] of columns.entries()){
-      items.sort((a,b)=>a.y-b.y||Number(b.oral)-Number(a.oral));
+      items.sort((a,b)=>a.labelY-b.labelY||Number(b.oral)-Number(a.oral));
       let end=3;
       for(const v of items){
-        v.top=Math.max(end,v.y-v.h/2);end=v.top+v.h+5;
+        v.top=Math.max(end,v.labelY-v.h/2);end=v.top+v.h+5;
       }
       end=height-3;
       for(const v of items.slice().reverse()){
