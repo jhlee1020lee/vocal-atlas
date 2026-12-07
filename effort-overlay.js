@@ -7,7 +7,7 @@ const landmarks={
   folds:[.0025,1.5014,.019],neck:[.0393,1.508,.0219],shoulder:[.0793,1.4655,-.0451],
   ribs:[.1324,1.2575,.0455],diaphragm:[-.0603,1.2847,.0353],abdomen:[.1283,1.0888,.0193]
 };
-const kinds={engage:'가볍게 쓰기',release:'힘 빼기',motion:'몸의 움직임'};
+const kinds={engage:'해 볼 동작',release:'힘 빼기',motion:'몸의 움직임'};
 const preferredLeft=new Set(['tongue','lips','folds','diaphragm']);
 const svgNS='http://www.w3.org/2000/svg';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -50,7 +50,7 @@ export function createEffortOverlay(container,svg,onSelect) {
       for(const el of [mark.button,mark.line,mark.ring,mark.dot])el.dataset.kind=cue.kind;
       const place=cue.anchor==='folds'&&noteLabel?cue.place+' '+noteLabel:cue.place;
       mark.place.textContent=place;mark.action.textContent=cue.action;
-      mark.type.textContent=cue.kind==='engage'?'쓰기':cue.kind==='release'?'힘 빼기':'움직임';
+      mark.type.textContent=cue.kind==='engage'?'해 볼 동작':cue.kind==='release'?'힘 빼기':'움직임';
       mark.button.setAttribute('aria-label',[place,kinds[cue.kind],cue.action,'자세히 보기'].join(', '));
       mark.button.setAttribute('aria-expanded',String(openAnchor===cue.anchor));
     }

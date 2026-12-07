@@ -61,7 +61,7 @@ const bandCues = {
       detail: '소리를 시작하면 후두 안 근육이 성대를 가까이 모으고, 폐에서 올라오는 공기에 성대가 떨려요.',
     },
     breath: {
-      anchor: 'abdomen', kind: 'engage', place: '배와 옆구리', action: '옆구리가 천천히 돌아와요',
+      anchor: 'abdomen', kind: 'motion', place: '배와 옆구리', action: '옆구리가 천천히 돌아와요',
       detail: '갈비뼈 주변과 배의 근육이 함께 날숨을 조절해요. 옆구리에 손을 가볍게 얹고 한 음을 이을 때 어떻게 움직이는지 느껴 보세요.',
     },
     release: {
@@ -87,7 +87,7 @@ const bandCues = {
 
 const inhaleCues = [
   {
-    anchor: 'ribs', kind: 'engage', place: '아랫갈비', action: '손바닥 사이가 벌어져요',
+    anchor: 'ribs', kind: 'motion', place: '아랫갈비', action: '숨을 쉬면 옆으로 벌어져요',
     detail: '양손을 아랫갈비뼈 옆에 가볍게 대고 숨을 들이쉬어요. 갈비뼈를 억지로 벌리지 않아도 손 사이가 조금 넓어져요.',
   },
   {

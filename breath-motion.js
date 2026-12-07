@@ -60,6 +60,8 @@ export function createMotionArrows(svg){
     pad.setAttribute('rx','10');pad.setAttribute('ry','15');
     const print=element('path','touch-print',g);
     print.setAttribute('d','M-6 2 Q-7 -8 0 -9 Q8 -8 6 3 M-3 5 Q-5 -5 0 -6 Q5 -6 3 2 Q2 6 4 8 M0 7 Q-2 1 0 -2');
+    const palm=element('path','lesson-palm',g);
+    palm.setAttribute('d','M-7 2 L-8 -8 Q-8 -11 -6 -10 L-4 -3 L-5 -12 Q-5 -15 -2 -14 L0 -4 L0 -14 Q1 -17 3 -14 L4 -4 L5 -11 Q6 -14 8 -11 L8 0 L11 -3 Q14 -4 14 -1 L11 6 Q9 14 2 15 Q-3 16 -6 10 L-11 4 Q-12 1 -10 1 Z');
     return g;
   });
   const labels=['rib-left','rib-right','dome','oral'];
@@ -89,7 +91,7 @@ export function createMotionArrows(svg){
       const side=i?1:-1;
       g.style.display=framing==='torso'&&side*lateral>-.68?'':'none';
       const [x,y]=at([side*.146*ribWidth(b),1.22+ribLift(b),.042],camera,w,h);
-      g.setAttribute('transform',`translate(${x} ${y}) rotate(${side*10})`);
+      g.setAttribute('transform',`translate(${x} ${y}) rotate(${side*10}) scale(${-side} 1)`);
     });
     const curve=factor=>{
       const p=cap.map(([x,y,z])=>at([x,y-factor*diaphragmDrop(x,y,z),z],camera,w,h));

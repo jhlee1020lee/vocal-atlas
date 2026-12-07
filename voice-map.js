@@ -2,7 +2,8 @@ import {vowels, regions, sources, tractDiagram} from './guide.js';
 import {icon} from './icons.js';
 import {enableAudio, silence, sound} from './sound.js';
 import {getVoiceCues, voiceSources} from './voice-cues.js';
-import {effortCues} from './effort-cues.js?v=motion1';
+import {effortCues} from './effort-cues.js?v=first-lesson';
+import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
 
@@ -26,8 +27,10 @@ function save(){
   if (state.low>=state.high) return;
   try {localStorage.setItem(savedKey,JSON.stringify(state));} catch {}
 }
-let viewer,phase='sound',running=false,frame=0,previewEnd=0,layers=true,region='diaphragm';
-let cursor=3.6, lastTime=0, speed=1, sectionEnd=null, selectedFrame='torso', audible=false;
+let viewer,phase='inhale',running=false,frame=0,previewEnd=0,layers=true,region='diaphragm';
+let cursor=0, lastTime=0, speed=1, sectionEnd=null, selectedFrame='torso', audible=false;
+const lessonSteps=['prepare','inhale','sound','done'];
+let lessonStep='prepare';
 const startAt={inhale:0,sound:2,rest:6};
 const duration={inhale:2,sound:4,rest:2};
 const poses={inhale:.78,sound:.42,rest:0};
@@ -64,15 +67,17 @@ function setNote(id,n){
   if (!validNote(n)) return;
   stopPlayback();state[id]=n;
   if(id!=='note')state.personal=true;
-  $(id).value=String(n);save();selectionPreview();
+  $(id).value=String(n);save();selectionPreview(false);
 }
 $('down').onclick=()=>setNote('note',state.note-1);
 $('up').onclick=()=>setNote('note',state.note+1);
-$('vowels').innerHTML=['a','eo','o','u','eu','i','e'].map(k=>'<button type="button" data-vowel="'+k+'">'+voiceById[k].ko+'</button>').join('');
-function chooseText(text){
-  stopPlayback();state.text=text;save();$('syllable').value=text;$('syllable-error').textContent='';$('syllable').removeAttribute('aria-invalid');selectionPreview();
+for(const row of [$('vowels'),$('lesson-vowels')]){
+  row.innerHTML=['a','eo','o','u','eu','i','e'].map(k=>'<button type="button" data-vowel="'+k+'">'+voiceById[k].ko+'</button>').join('');
 }
-buttons('#vowels button').forEach(b=>b.onclick=()=>chooseText(voiceById[b.dataset.vowel].ko));
+function chooseText(text){
+  stopPlayback();state.text=text;save();$('syllable').value=text;$('syllable-error').textContent='';$('syllable').removeAttribute('aria-invalid');selectionPreview(true);
+}
+buttons('button[data-vowel]').forEach(b=>b.onclick=()=>chooseText(voiceById[b.dataset.vowel].ko));
 $('syllable-form').onsubmit=e=>{
   e.preventDefault();
   const next=readSyllable($('syllable').value);
@@ -157,13 +162,14 @@ function showPhase(next,progress){
 function render(){
   const {vowel,band,syllable,valid}=readSelection();
   $('low').setAttribute('aria-invalid',String(!valid));$('high').setAttribute('aria-invalid',String(!valid));
-  $('range-hint').textContent=!valid?'높은 음을 낮은 음보다 높게 골라 주세요.':state.personal?'입력한 음역을 이 기기에 저장했어요.':'예시 음역이에요. 평소 편한 두 음을 고르세요.';
+  $('range-hint').textContent=!valid?'높은 음을 낮은 음보다 높게 골라 주세요.':state.personal?'입력한 음역을 이 기기에 저장했어요.':'내 음역을 몰라도 예시로 시작할 수 있어요.';
   $('range-hint').classList.toggle('warning',!valid);
   $('band').textContent=!valid?'음역을 입력하면 위치가 표시돼요.':band==='outside'?'고른 음역 밖이에요. 기준음으로 들어 보세요.':(state.personal?'내 음역':'예시 음역')+'의 '+bandNames[band];
   $('band').classList.toggle('warning',valid&&band==='outside');
   for(const control of [$('play'),$('slow'),$('scrub'),...buttons('.phase-tabs button')])control.disabled=band==='outside';
   $('down').disabled=state.note===21;$('up').disabled=state.note===108;
-  buttons('#vowels button').forEach(b=>press(b,state.text===voiceById[b.dataset.vowel].ko));
+  buttons('button[data-vowel]').forEach(b=>press(b,state.text===voiceById[b.dataset.vowel].ko));
+  $('settings-value').textContent=name(state.note)+'  ‘'+state.text+'’';
   $('selection').textContent=name(state.note)+'로 ‘'+state.text+'’';
   const f=hz(state.note);
   $('frequency').textContent=f.toLocaleString('ko-KR',{maximumFractionDigits:1})+' Hz';
@@ -178,7 +184,7 @@ function render(){
   showPhase(phase,positionAt(cursor).p);
 }
 function silencePreview(){
-  clearTimeout(previewEnd);previewEnd=0;press($('hear'),false);silence();
+  clearTimeout(previewEnd);previewEnd=0;press($('hear'),false);press($('lesson-tone'),false);silence();
 }
 function positionAt(seconds){
   const stage=seconds<2?'inhale':seconds<6?'sound':'rest';
@@ -221,7 +227,18 @@ function playFrom(seconds,end=null,withSound=false){
   if(withSound)enableAudio();
   transportState();paintClock(true);frame=requestAnimationFrame(tick);
 }
-function selectionPreview(){
+function selectionPreview(vowelChanged){
+  if(lessonStep){
+    render();
+    if(vowelChanged&&readSelection().band!=='outside'){
+      const fromSettings=$('settings').open;
+      $('settings').open=false;
+      enterLesson('sound');
+      if(fromSettings)$('lesson-next').focus({preventScroll:true});
+    }else enterLesson(lessonStep,false);
+    return;
+  }
+  if(vowelChanged)frameView('mouth');
   cursor=2.001;phase='sound';render();
   if(viewer&&!motion.matches)playFrom(cursor,6);
   else {cursor=3.6;paintClock(true);}
@@ -240,12 +257,15 @@ buttons('.phase-tabs button').forEach(b=>b.onclick=()=>{
   if(motion.matches){stopPlayback();cursor=startAt[id]+duration[id]*poses[id];paintClock(true);}
   else playFrom(startAt[id],startAt[id]+duration[id]);
 });
-$('hear').onclick=()=>{
+function hearSelection(){
   const previously=previewEnd!==0;stopPlayback();
   if(previously)return;
-  cursor=3.6;paintClock(true);enableAudio();sound(readSelection().vowel,1.35,hz(state.note));
-  press($('hear'),true);previewEnd=setTimeout(silencePreview,1400);
-};
+  if(!lessonStep){cursor=3.6;paintClock(true);}
+  enableAudio();sound(readSelection().vowel,1.35,hz(state.note));
+  press($('hear'),true);press($('lesson-tone'),true);previewEnd=setTimeout(silencePreview,1400);
+}
+$('hear').onclick=hearSelection;
+$('lesson-tone').onclick=hearSelection;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
 motion.addEventListener('change',()=>{if(motion.matches)stopPlayback();});
 function markFrame(){buttons('button[data-frame]').forEach(b=>press(b,b.dataset.frame===selectedFrame));}
@@ -253,11 +273,79 @@ function frameView(mode){
   selectedFrame=mode;markFrame();viewer?.frameBody(mode);
   viewDirection('');showCue(null);updateFeel();
 }
+function renderLesson(){
+  const {vowel,syllable,valid,band}=readSelection();
+  const copy=lessonCopy(lessonStep,vowel,syllable,selectedFrame,valid,band);
+  const stepIndex=lessonSteps.indexOf(lessonStep),outside=band==='outside';
+  const oral=lessonStep==='sound'&&!outside;
+  $('atlas').dataset.step=lessonStep;
+  $('lesson-step').textContent=copy.label;$('lesson-title').textContent=copy.title;
+  $('lesson-action').textContent=copy.action;$('lesson-check').textContent=copy.check;
+  $('lesson-marker').textContent=copy.marker;$('lesson-next').textContent=copy.next;
+  $('lesson-views').hidden=!oral;$('lesson-compare').hidden=!oral;
+  const cutaway=oral&&selectedFrame==='mouth';
+  $('lesson-cutaway').hidden=!cutaway;
+  moveTract(cutaway);
+  $('lesson-tone').hidden=!(oral||outside);
+  $('lesson-again').hidden=outside||!['inhale','sound'].includes(lessonStep);
+  $('lesson-back').hidden=outside||stepIndex===0;
+  buttons('.lesson-progress i').forEach((bar,i)=>bar.classList.toggle('is-current',!outside&&i<=stepIndex));
+  buttons('[data-lesson-view]').forEach(b=>press(b,b.dataset.lessonView===selectedFrame));
+}
+function moveTract(toLesson){
+  const target=toLesson?$('lesson-cutaway'):document.querySelector('.tract-contents');
+  const tract=$('tract');
+  if(tract.parentElement!==target){
+    if(toLesson)target.append(tract);else target.prepend(tract);
+  }
+  tract.firstElementChild?.setAttribute('viewBox',toLesson?'67 18 170 114':'0 0 300 156');
+}
+function enterLesson(step,animate=true,frameMode=step==='sound'?'mouth':'torso'){
+  stopPlayback();lessonStep=step;
+  viewer?.setLessonStep(step);
+  frameView(frameMode);
+  const phaseId=step==='done'?'rest':step==='sound'?'sound':'inhale';
+  const start=startAt[phaseId],length=duration[phaseId];
+  if(animate&&!motion.matches&&['inhale','sound'].includes(step)&&readSelection().band!=='outside'){
+    playFrom(start,start+length);
+  }else{
+    cursor=start+(step==='prepare'||step==='done'?0:length*poses[phaseId]);paintClock(true);
+  }
+  renderLesson();
+}
+function switchMode(guided){
+  stopPlayback();showCue(null);
+  $('atlas').dataset.mode=guided?'lesson':'explore';
+  press($('mode-lesson'),guided);press($('mode-explore'),!guided);
+  $('settings').open=!guided;
+  if(guided){
+    layers=true;press($('show-layers'),true);viewer?.setLayers(true);
+    enterLesson('prepare');
+  }else{
+    lessonStep=null;viewer?.setLessonStep(null);
+    $('lesson-cutaway').hidden=true;moveTract(false);
+    frameView('torso');cursor=0;paintClock(true);
+  }
+}
+$('mode-lesson').onclick=()=>{if(!lessonStep)switchMode(true);};
+$('mode-explore').onclick=()=>{if(lessonStep)switchMode(false);};
+$('lesson-next').onclick=()=>{
+  if(readSelection().band==='outside'){
+    $('settings').open=true;$(readSelection().valid?'note':'high').focus();return;
+  }
+  enterLesson(lessonSteps[(lessonSteps.indexOf(lessonStep)+1)%lessonSteps.length]);
+};
+$('lesson-back').onclick=()=>{
+  enterLesson(lessonSteps[Math.max(0,lessonSteps.indexOf(lessonStep)-1)],false);
+  if($('lesson-back').hidden)$('lesson-next').focus();
+};
+$('lesson-again').onclick=()=>enterLesson(lessonStep,true,selectedFrame);
+buttons('[data-lesson-view]').forEach(b=>b.onclick=()=>enterLesson('sound',true,b.dataset.lessonView));
 buttons('button[data-frame]').forEach(b=>b.onclick=()=>frameView(b.dataset.frame));
 function viewDirection(id){buttons('[data-view]').forEach(b=>press(b,b.dataset.view===id));}
 buttons('[data-view]').forEach(b=>b.onclick=()=>{viewer?.setView(b.dataset.view);viewDirection(b.dataset.view);});
 $('zoom-in').onclick=()=>viewer?.zoom(1.2);$('zoom-out').onclick=()=>viewer?.zoom(1/1.2);
-function resetView(){frameView('body');viewer?.setView('front');viewDirection('front');}
+function resetView(){if(lessonStep){frameView(selectedFrame);return;}frameView('body');viewer?.setView('front');viewDirection('front');}
 $('reset').onclick=resetView;
 $('show-layers').onclick=()=>{layers=!layers;press($('show-layers'),layers);viewer?.setLayers(layers);if(!layers)showCue(null);};
 const viewport=$('viewport');
@@ -275,15 +363,14 @@ const used=new Set();
 for(const s of links){if(used.has(s.url))continue;used.add(s.url);const li=document.createElement('li'),a=document.createElement('a');a.href=s.url;a.textContent=s.label;a.target='_blank';a.rel='noopener';li.append(a);$('source-list').append(li);}
 $('source-open').onclick=()=>$('sources').showModal();
 $('close').onclick=()=>$('sources').close();
-detail(region);render();
+detail(region);render();enterLesson('prepare',false);
 try{
-  const {createViewer}=await import('./viewer.js?v=motion1');
+  const {createViewer}=await import('./viewer.js?v=first-lesson');
   viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
     viewport.dataset.ready='true';
-    if(!motion.matches&&!document.hidden&&readSelection().band!=='outside')playFrom(0);
-    else paintClock(true);
+    paintClock(true);
   },key=>showCue(key===openedCue?null:key));
-  viewer.selectRegion(region);frameView('torso');setContext(positionAt(cursor).p);
+  viewer.selectRegion(region);viewer.setLessonStep(lessonStep);viewer.frameBody(selectedFrame);viewer.setLayers(layers);setContext(positionAt(cursor).p);
 }catch(error){
   const status=document.createElement('p');status.className='atlas-status';status.textContent='3D 모형을 열지 못했어요. 새로고침해 다시 시도하세요.';viewport.append(status);console.error(error);
 }

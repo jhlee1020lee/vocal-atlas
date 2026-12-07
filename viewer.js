@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAtlas } from './viewer-model.js';
-import {createEffortOverlay} from './effort-overlay.js?v=motion1';
+import {createEffortOverlay} from './effort-overlay.js?v=first-lesson';
 import {splitEffortMuscles} from './effort-meshes.js';
-import {effortCues} from './effort-cues.js?v=motion1';
-import {expansion,ribWidth,ribLift,diaphragmDrop,oralBlend,createMotionArrows,createFoldInset,foldGap} from './breath-motion.js';
+import {bindSkinMotion} from './skin-motion.js';
+import {effortCues} from './effort-cues.js?v=first-lesson';
+import {expansion,ribWidth,ribLift,diaphragmDrop,oralBlend,createMotionArrows,createFoldInset,foldGap} from './breath-motion.js?v=first-lesson';
 
 const coordinates = {
   mouth: [.02, 1.557, .08], larynx: [0, 1.50, .032], ribs: [-.113, 1.29, .045],
@@ -150,6 +151,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
   const camera = new T.OrthographicCamera(-1,1,1,-1,.01,15);
   const projected = new T.Vector3(), camAim = new T.Vector3(), ray = new T.Raycaster(), mouse = new T.Vector2();
   const parts = [], overlays = new Map(), overlayList = [];
+  const skinMotions=[];
   const anchors = Object.fromEntries(Object.entries(coordinates).map(([id,xyz])=>[id,new T.Vector3(...xyz)]));
   let ready=false, selected='diaphragm', layers=true, vowel='a', band='mid', phase='idle', progress=0;
   let lastAppearance='',lastTongueVowel='',lastSoftwareView='',lastSoftwareFrame=0;
@@ -157,7 +159,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
   let yaw=defaultYaw,pitch=initialPitch,magnify=1,panY=0,width=1,height=1,frame=0;
   let bodyHeight=1.74, pickedTarget=.87;
 
-  let activeCues=new Map(),noteLabel='',frequency=261.6256;
+  let activeCues=new Map(),noteLabel='',frequency=261.6256,lessonStep=null;
   const effortOverlay=createEffortOverlay(markers,wires,key=>onCue?.(key));
   markers.hidden=true;
 
@@ -174,11 +176,18 @@ export function createViewer(container, onSelect, onReady, onCue) {
     return part.userData.effortAnchor;
   }
   function setAppearance() {
-    const key=[selected,layers,vowel,phase,band,noteLabel,framing].join('|');
+    const key=[selected,layers,vowel,phase,band,noteLabel,framing,lessonStep].join('|');
     if(!ready || key===lastAppearance)return;
     lastAppearance=key;
     surface.dataset.band=band;surface.dataset.phase=phase;surface.dataset.vowel=vowel;surface.dataset.frame=framing;
-    const cues=effortCues(vowel,band,phase);
+    surface.dataset.lesson=lessonStep||'';
+    let cues=effortCues(vowel,band,phase);
+    if(lessonStep){
+      if(band==='outside'||lessonStep==='prepare'||lessonStep==='done')cues=[];
+      else if(lessonStep==='inhale')cues=cues.filter(c=>c.anchor==='ribs'||c.anchor==='diaphragm');
+      else if(framing==='mouth')cues=cues.filter(c=>c.kind==='engage'&&['jaw','lips','tongue'].includes(c.anchor));
+      else cues=cues.filter(c=>['abdomen','diaphragm'].includes(c.anchor));
+    }
     activeCues=new Map(cues.map(c=>[c.anchor,c]));
     let visibleCues=cues;
     if(framing==='torso'&&band!=='outside'&&phase!=='rest'){
@@ -192,11 +201,11 @@ export function createViewer(container, onSelect, onReady, onCue) {
       const cue=layers&&activeCues.get(anchor), tone=cue&&cueMaterials[cue.kind];
       part.userData.cueHit=cue?anchor:null;
       const isBone=kind==='bone'||part.name==='mandible';
-      const showBreath=layers&&band!=='outside'&&phase!=='rest';
+      const showBreath=layers&&band!=='outside'&&phase!=='rest'&&lessonStep!=='prepare'&&!(lessonStep&&framing==='mouth');
       const internal=['lung','trachea','bronchi'].includes(kind);
       const breathMat=showBreath?(kind==='diaphragm'?cueMaterials.motion.ghost:kind==='lung'?lungGlass:
         kind==='trachea'||kind==='bronchi'?airGlass:part.name==='rib_bones'?ribGlass:null):null;
-      part.visible=!internal;
+      part.visible=lessonStep?kind==='skin':!internal&&part.name!=='skin_body';
       part.material=tone?tone.solid:kind==='diaphragm'&&showBreath?cueMaterials.motion.solid:isBone?materials.bone:kind==='skin'?materials.skin:framing==='torso'?shell:materials.muscle;
       const copy=overlays.get(part);
       if(copy){
@@ -207,7 +216,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     }
     overlayList.sort((a,b)=>a.renderOrder-b.renderOrder);
     markers.hidden=!layers;
-    canvas.setAttribute('aria-label','회전 가능한 3D 전신 모형. '+(layers?cues.map(c=>c.place+' '+c.action).join('. '):''));
+    canvas.setAttribute('aria-label',lessonStep==='prepare'&&band!=='outside'?'양손을 댈 아랫갈비 양옆에 손바닥 표시가 있는 3D 인체':'회전 가능한 3D 전신 모형. '+(layers?cues.map(c=>c.place+' '+c.action).join('. '):''));
     schedule();
   }
   function placeCamera() {
@@ -241,7 +250,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     }
     airway.render(camera,width,height,phase,progress,ready&&layers&&band!=='outside');
     drawMotion(camera,width,height,phase,progress,band,vowel,ready&&layers,framing);
-    drawFoldInset(phase,progress,ready&&layers&&band!=='outside'&&framing==='mouth',frequency);
+    drawFoldInset(phase,progress,ready&&layers&&!lessonStep&&band!=='outside'&&framing==='mouth',frequency);
     const excursion=band==='outside'?0:expansion(phase,progress);
     effortOverlay.draw(camera,width,height,excursion,band==='outside'?0:oralBlend(phase,progress),oralPoses[vowel]);
   }
@@ -287,6 +296,9 @@ export function createViewer(container, onSelect, onReady, onCue) {
     const v=oralPoses[vowel];
     const pose={...v,height:v.height*blend,forward:v.forward*blend,opening:quietMouth.opening+(v.opening-quietMouth.opening)*blend};
     shapeTongue(pose,vowel+blend);shapeFolds();
+    for(const deform of skinMotions){
+      deform(lessonStep?breath:0,lessonStep?pose.opening-quietMouth.opening:0,lessonStep&&pose.round?blend:0);
+    }
     if(diaphragmRest&&diaphragmRest.breath!==breath){
       const {attr,ys,drops}=diaphragmRest;
       for(let i=0;i<ys.length;i++)attr.setY(i,ys[i]-drops[i]*breath);
@@ -342,7 +354,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
   }
   function frameBody(mode){
     framing=mode;
-    const preset=mode==='mouth'?[.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:[.46,2.48,1.34];
+    const preset=mode==='mouth'?[lessonStep?-.98:.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:[.46,2.48,1.34];
     [yaw,magnify,pickedTarget]=preset;panY=0;pitch=.055;
     setAppearance();updatePose();schedule();
   }
@@ -352,10 +364,11 @@ export function createViewer(container, onSelect, onReady, onCue) {
     mouse.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
     ray.setFromCamera(mouse,camera);
     const frontHits=ray.intersectObjects(overlayList,false);
-    const first=frontHits[0] || ray.intersectObjects(parts,false)[0];
+    const first=frontHits[0] || ray.intersectObjects(parts.filter(part=>part.visible),false)[0];
     if (!first) return;
     const anchor=first.object.userData.cueHit;
     if(layers&&anchor&&activeCues.has(anchor)&&onCue){onCue(anchor);return;}
+    if(lessonStep)return;
     let loc=first.object.userData.location;
     if (!loc) {
       const rel=first.point.y/bodyHeight;
@@ -420,6 +433,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     const identity = new T.Matrix4(), identityValues = identity.elements;
     function addPart(geometry,kind,region,name,anchor=null) {
       const item=new T.Mesh(geometry,materials.muscle);
+      if(kind==='skin')skinMotions.push(bindSkinMotion(name,geometry.attributes.position));
       item.name=name; item.userData.kind=kind; item.userData.location=categoryToRegion[kind] || categoryToRegion[region];
       item.userData.effortAnchor=anchor || (Object.hasOwn(cueRegions,name)?name:null);
       if(name==='jaw')item.userData.effortAnchor=null;
@@ -442,7 +456,6 @@ export function createViewer(container, onSelect, onReady, onCue) {
     atlas.traverse(part=>{
       if (!part.isMesh) return;
       const kind=['lung','trachea','bronchi'].includes(part.name)?part.name:classify(part);
-      if (kind==='skin' && part.name!=='skin_head') return;
       const transform=normalize.clone().multiply(part.matrixWorld);
       if (transform.elements.some((v,i)=>Math.abs(v-identityValues[i])>1e-7)) part.geometry.applyMatrix4(transform);
       if (part.name==='folds' && part.geometry.index && part.userData.components?.length===2) {
@@ -488,6 +501,7 @@ export function createViewer(container, onSelect, onReady, onCue) {
     selectRegion,
     focusRegion,
     frameBody,
+    setLessonStep(step){lessonStep=step;setAppearance();schedule();},
     setOpenCue:effortOverlay.setOpen,
     setVoiceContext({vowel:v,band:b,phase:p,progress:t,noteLabel:n,pitchHz}={}){
       if(n!==undefined)noteLabel=n;

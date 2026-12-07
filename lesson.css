@@ -1,0 +1,67 @@
+.intro {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.mode-switch {display:inline-flex;border:1px solid #3c4b45;border-radius:9px;padding:3px;background:#151d1c}
+.mode-switch button {padding:6px 13px;border-radius:6px;color:#b5c4bc;font-size:14px}
+.mode-switch [aria-pressed=true] {background:#30463b;color:#c8f4d9;font-weight:670}
+#settings {margin-bottom:13px}
+#settings>summary {display:flex;align-items:center;gap:11px;color:#d0ddd5;list-style:none;font-size:14px}
+#settings>summary::-webkit-details-marker {display:none}
+#settings>summary::after {content:'⌄';color:#9aaea3}
+#settings[open]>summary::after {transform:rotate(180deg)}
+#settings[open]>summary {margin-bottom:9px}
+#settings-value {color:#a4d5b9;font-weight:600}
+#atlas[data-mode=explore] :is(.lesson-panel,.lesson-stage-head) {display:none}
+#atlas[data-mode=lesson] :is(.map-key,.transport,.model-feel,.stage-head,.readout,.articulation,.flow-key,.motion-legend,.camera,#show-layers){display:none}
+#atlas[data-mode=lesson] .model-panel {grid-row:1;grid-column:1;position:relative;top:0}
+#atlas[data-mode=lesson] .stage {height:clamp(410px,58svh,630px)}
+.lesson-panel {grid-column:2;grid-row:1;align-self:start;padding:clamp(20px,2.3vw,34px);border:1px solid #35433d;border-radius:16px;background:#19231f}
+.lesson-progress {display:flex;gap:5px;margin-bottom:20px}
+.lesson-progress i {width:32px;height:3px;border-radius:2px;background:#42514b}
+.lesson-progress i.is-current {background:#9ce3ba}
+#lesson-step {color:#a1dcbb;font-size:14px;font-weight:650}
+#lesson-title {margin:8px 0 11px;font-size:clamp(23px,2.2vw,33px);line-height:1.28;letter-spacing:-.055em}
+#lesson-action,#lesson-check {line-height:1.65;font-size:16px;color:#e2ebe4}
+#lesson-check:not(:empty) {margin-top:9px;color:#b9cbc0}
+.lesson-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.lesson-actions button,.mode-switch button,#lesson-back {min-height:38px}
+.lesson-actions button {display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:14px;border:1px solid #4a5b50;border-radius:7px;color:#d8e7dd}
+.lesson-actions #lesson-next {background:#a1efcd;color:#102e23;border-color:#a1efcd;font-weight:700}
+.lesson-actions .ico {width:15px;height:15px}
+#lesson-next::after {content:'→';margin-left:3px}
+#lesson-back {margin-top:7px;padding:0;color:#b9c7c0;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#lesson-compare {margin-top:14px}.compare-label {margin-bottom:6px;color:#cbd9d1;font-size:13px}
+#lesson-vowels button {min-width:0;max-width:47px;flex:1}
+.lesson-stage-head {position:absolute;top:12px;left:14px;right:14px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+#lesson-marker {font-size:14px;font-weight:600;color:#d1e3d8;background:#14201eec;border-radius:6px;padding:5px 9px}
+#atlas[data-step=prepare] #lesson-marker::before {content:'◎';color:#b7f8da;margin-right:6px}
+#atlas[data-step=inhale] #lesson-marker::before {content:'●';color:#8ee4ff;margin-right:6px}
+#atlas[data-step=sound] #lesson-marker::before {content:'●';color:#ffb47d;margin-right:6px}
+#atlas[data-step=sound]:has([data-lesson-view=torso][aria-pressed=true]) #lesson-marker::before {color:#ffda7d}
+.lesson-palm {display:none}
+.atlas-surface[data-lesson=prepare] .atlas-airway > :not(.motion-vectors),
+.atlas-surface[data-lesson=prepare] .motion-vectors > :not(.touch-zone),
+.atlas-surface[data-lesson=prepare] .touch-zone :is(.touch-pad,.touch-print) {display:none}
+.atlas-surface[data-lesson=prepare] .lesson-palm {display:block;fill:#acffdb;stroke:#173b30;stroke-width:1.6px;transform:scale(1.35);filter:drop-shadow(0 0 3px #abeaca)}
+.atlas-surface[data-lesson=inhale] .lesson-palm {display:block;fill:#b8ecd8;stroke:#173b30;stroke-width:1.5px;transform:scale(.85)}
+.atlas-surface[data-lesson=inhale] .touch-zone :is(.touch-pad,.touch-print) {display:none}
+#lesson-cutaway {position:absolute;bottom:8px;right:10px;width:clamp(122px,22%,184px);margin:0;padding:5px 7px;border:1px solid #48615a;border-radius:7px;background:#15221ff7;pointer-events:none}
+#lesson-cutaway figcaption {font-size:12px;font-weight:650;color:#e9f3ed}
+#lesson-cutaway figcaption span {display:block;font-size:11px;font-weight:450;color:#a5e3d6}
+#lesson-cutaway #tract {display:block;width:100%;aspect-ratio:170/114}
+#lesson-cutaway svg text,#lesson-cutaway svg [stroke-dasharray] {display:none}
+.atlas-surface[data-lesson=sound][data-frame=mouth] .atlas-airway > :not(.motion-vectors),
+.atlas-surface[data-lesson=sound][data-frame=mouth] .motion-vectors > :not([data-structure=oral]) {display:none}
+@media(max-width:720px){
+  .intro {padding-block:13px 9px;gap:6px}
+  .intro h1 {font-size:27px}.mode-switch button {font-size:12px;min-height:32px;padding:4px 7px}
+  #settings {margin-bottom:9px}
+  .lesson-panel {padding:12px 14px;border-radius:12px}
+  .lesson-progress {margin-bottom:6px}.lesson-progress i {width:19px}
+  #lesson-step {font-size:12px}#lesson-title {font-size:22px;margin:4px 0 5px}
+  #lesson-action,#lesson-check {font-size:14px;line-height:1.5}
+  #lesson-check:not(:empty),#lesson-compare {margin-top:7px}
+  .lesson-actions {margin-top:10px;gap:5px}.lesson-actions button {padding:5px 7px;font-size:13px}
+  #lesson-back {min-height:30px;margin-top:3px}
+  #atlas[data-mode=lesson] .stage {height:clamp(320px,47svh,450px)}
+  #lesson-cutaway {bottom:44px}
+  .lesson-stage-head {top:7px;left:8px;right:8px}#lesson-marker{font-size:12px}
+}
