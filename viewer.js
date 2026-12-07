@@ -1,0 +1,450 @@
+import * as T from './vendor/three.module.min.js';
+import { loadAtlas } from './viewer-model.js';
+import {createEffortOverlay} from './effort-overlay.js';
+import {splitEffortMuscles} from './effort-meshes.js';
+import {effortCues} from './effort-cues.js';
+
+const coordinates = {
+  mouth: [.02, 1.557, .08], larynx: [0, 1.50, .032], ribs: [-.113, 1.29, .045],
+  diaphragm: [.06, 1.23, .082], abdomen: [-.054, 1.064, .121], posture: [.10, .60, .05]
+};
+const names = { mouth:'혀와 턱', larynx:'후두', ribs:'갈비사이근', diaphragm:'횡격막', abdomen:'복벽', posture:'등과 다리' };
+const categoryToRegion = { tongue:'mouth', jaw:'mouth', lips:'mouth', mouth:'mouth', larynx:'larynx', ribs:'ribs', diaphragm:'diaphragm', abdomen:'abdomen', posture:'posture' };
+const classes = ['diaphragm','abdomen','larynx','tongue','lips','jaw','ribs','bone','skin','muscle','mouth','posture'];
+const defaultYaw = -.16;
+const initialPitch = .065;
+const bounded = (n,a,b) => Math.max(a,Math.min(b,n));
+const svgNS = 'http://www.w3.org/2000/svg';
+const cueRegions={jaw:'mouth',tongue:'mouth',lips:'mouth',folds:'larynx',neck:'larynx',shoulder:'posture',ribs:'ribs',diaphragm:'diaphragm',abdomen:'abdomen'};
+const oralPoses = {
+  a:  {opening:1,   height:-.009, forward:0,     arch:.46, round:false, focus:'jaw'},
+  i:  {opening:.15, height:.009,  forward:.005,  arch:.68, round:false, focus:'tongue'},
+  u:  {opening:.24, height:.007,  forward:-.003, arch:.33, round:true,  focus:'lips'},
+  e:  {opening:.50, height:.004,  forward:.003,  arch:.64, round:false, focus:'tongue'},
+  o:  {opening:.42, height:.002,  forward:-.003, arch:.40, round:true,  focus:'lips'},
+  eo: {opening:.78, height:-.004, forward:-.002, arch:.37, round:false, focus:'jaw'},
+  eu: {opening:.22, height:.006,  forward:0,     arch:.47, round:false, focus:'tongue'}
+};
+const quietMouth={opening:.28,height:0,forward:0,arch:.5,round:false};
+
+// The paths are a schematic centerline in normalized atlas coordinates: the
+// oral cavity, pharynx, larynx, trachea, then the two main bronchial branches.
+const airwayFork=[0,1.366,-.009];
+const airwayPaths=[
+  [[0,1.554,.133],[0,1.555,.095],[0,1.567,.061],[0,1.568,.029],[0,1.559,-.001],[0,1.540,-.005],[0,1.519,.006],[0,1.501,.016],[0,1.467,.014],[0,1.423,.005],airwayFork],
+  [airwayFork,[-.019,1.346,-.012],[-.040,1.325,-.018],[-.065,1.304,-.025],[-.084,1.281,-.037]],
+  [airwayFork,[.021,1.354,-.009],[.045,1.335,-.012],[.072,1.315,-.022],[.089,1.290,-.035]]
+];
+function svgElement(tag,className) {
+  const element=document.createElementNS(svgNS,tag);
+  element.setAttribute('class',className);return element;
+}
+function createAirway() {
+  const svg=svgElement('svg','atlas-airway');svg.setAttribute('aria-hidden','true');
+  const paths=airwayPaths.map((points,index)=>{
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)),false,'centripetal');
+    const samples=curve.getSpacedPoints(index===0?32:14);
+    const halo=svgElement('polyline','atlas-air-halo'),line=svgElement('polyline','atlas-air-line');
+    const arrow=svgElement('polyline','atlas-air-arrow');
+    const dots=Array.from({length:index===0?4:2},()=>{
+      const dot=svgElement('circle','atlas-air-dot');dot.setAttribute('r',index===0?'2.35':'1.9');return dot;
+    });
+    svg.append(halo,line,arrow,...dots);
+    return {curve,samples,halo,line,arrow,dots};
+  });
+  svg.style.display='none';
+  const projection=new T.Vector3(), scratch=new T.Vector3();
+  function screen(world,camera,width,height) {
+    projection.copy(world).project(camera);
+    return [(projection.x+1)*width*.5,(1-projection.y)*height*.5];
+  }
+  function render(camera,width,height,phase,progress,enabled) {
+    const on=enabled && (phase==='inhale'||phase==='sound');
+    if(!on){svg.style.display='none';return;}
+    svg.style.display='block';svg.dataset.direction=phase==='inhale'?'in':'out';
+    for(const [index,seg] of paths.entries()) {
+      const coords=seg.samples.map(p=>screen(p,camera,width,height).map(v=>v.toFixed(2)).join(',')).join(' ');
+      seg.line.setAttribute('points',coords);seg.halo.setAttribute('points',coords);
+      const direction=phase==='inhale'?1:-1, at=index===0?.71:.61;
+      const [x,y]=screen(seg.curve.getPointAt(at,scratch),camera,width,height);
+      const [x1,y1]=screen(seg.curve.getPointAt(at-.055*direction,scratch),camera,width,height);
+      const len=Math.hypot(x-x1,y-y1)||1,dx=(x-x1)/len,dy=(y-y1)/len;
+      const s=index===0?5.4:4.7;
+      seg.arrow.setAttribute('points',[[x-dx*s-dy*s*.58,y-dy*s+dx*s*.58],[x,y],[x-dx*s+dy*s*.58,y-dy*s-dx*s*.58]].map(a=>a.map(v=>v.toFixed(2)).join(',')).join(' '));
+      seg.dots.forEach((dot,i)=>{
+        const travel=(progress*(index===0?2:4)+(i+.3)/seg.dots.length)%1;
+        const p=screen(seg.curve.getPointAt(direction>0?travel:1-travel,scratch),camera,width,height);
+        dot.setAttribute('cx',p[0]);dot.setAttribute('cy',p[1]);
+      });
+    }
+  }
+  return {svg,render};
+}
+
+function classify(part) {
+  const options = [part.userData.part,part.name,part.userData.region,part.userData.category];
+  for (const candidate of options) {
+    if (typeof candidate !== 'string') continue;
+    const normalized = candidate.toLowerCase();
+    const match = classes.find(key=>normalized===key || normalized.startsWith(key + '_') || normalized.startsWith(key + '-'));
+    if (match) return match;
+  }
+  return 'muscle';
+}
+
+export function createViewer(container, onSelect, onReady, onCue) {
+  const surface = document.createElement('div');
+  surface.className = 'atlas-surface';
+  const floor = document.createElement('div');
+  floor.className = 'atlas-floor'; floor.setAttribute('aria-hidden','true');
+  let canvas = document.createElement('canvas');
+  canvas.className = 'atlas-canvas';
+  canvas.setAttribute('aria-label','마우스 또는 손가락으로 돌려 보는 전신 근육 모형');
+  const markers = document.createElement('div');
+  markers.className = 'atlas-markers';
+  const wires = document.createElementNS(svgNS,'svg');
+  wires.setAttribute('aria-hidden','true');
+  markers.append(wires);
+  const status = document.createElement('div');
+  status.className = 'atlas-status'; status.setAttribute('role','status'); status.textContent = '인체 모형을 불러오는 중';
+  const airway=createAirway();
+  surface.append(floor,canvas,airway.svg,markers,status); container.append(surface);
+  let webgl, software, failed = false;
+  try {
+    webgl = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+    webgl.setClearColor(0x000000,0);
+    webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    webgl.autoClear = false;
+    webgl.outputColorSpace = T.SRGBColorSpace;
+  } catch {
+    const fresh = canvas.cloneNode();
+    canvas.replaceWith(fresh); canvas = fresh;
+  }
+
+  const scene = new T.Scene(), overlay = new T.Scene();
+  for (const layer of [scene, overlay]) {
+    layer.add(new T.HemisphereLight(0xe4edeb,0x3b3837,.98));
+    const key = new T.DirectionalLight(0xfff6eb,2.65); key.position.set(-3.4,4,2.9); layer.add(key);
+    const fill = new T.DirectionalLight(0xb1c8d3,.55); fill.position.set(2,1.2,1.8); layer.add(fill);
+    const rim = new T.DirectionalLight(0xc3ddd2,1.45); rim.position.set(1.7,2,-2.9); layer.add(rim);
+  }
+  const material = (hex) => new T.MeshStandardMaterial({ color:hex, metalness:.035, roughness:.66 });
+  const materials={muscle:material(0xa5a8a3),bone:material(0xbcb9ab),skin:material(0xaaa9a1)};
+  const cueMaterials={};
+  for(const [key,color] of Object.entries({engage:0xffad75,release:0x7be7bd,motion:0xc4b4ff})){
+    const solid=material(color);
+    const ghost=solid.clone();ghost.transparent=true;ghost.opacity=.65;ghost.depthWrite=false;
+    cueMaterials[key]={solid,ghost};
+  }
+  const camera = new T.OrthographicCamera(-1,1,1,-1,.01,15);
+  const projected = new T.Vector3(), camAim = new T.Vector3(), ray = new T.Raycaster(), mouse = new T.Vector2();
+  const parts = [], overlays = new Map(), overlayList = [];
+  const anchors = Object.fromEntries(Object.entries(coordinates).map(([id,xyz])=>[id,new T.Vector3(...xyz)]));
+  let ready=false, selected='diaphragm', layers=true, vowel='a', band='mid', phase='idle', progress=0;
+  let lastAppearance='',lastTongueVowel='',lastSoftwareView='',lastSoftwareFrame=0;
+  let tongueRest=null,foldRest=null,lastFoldPose='';
+  let yaw=defaultYaw,pitch=initialPitch,magnify=1,panY=0,width=1,height=1,frame=0;
+  let bodyHeight=1.74, pickedTarget=.87;
+
+  let activeCues=new Map(),noteLabel='';
+  const effortOverlay=createEffortOverlay(markers,wires,key=>onCue?.(key));
+  markers.hidden=true;
+
+  function choose(id) {
+    if (!(id in names)) return;
+    selectRegion(id);
+    onSelect?.(id);
+  }
+  function cueFor(part){
+    const name=part.name;
+    if(name==='mandible'||name==='effort-jawOpen')return activeCues.get('jaw')?.kind==='engage'?'jaw':null;
+    if(name==='effort-jaw')return activeCues.get('jaw')?.kind==='release'?'jaw':null;
+    if(name==='cricothyroid')return band==='high'&&phase==='sound'?'folds':null;
+    return part.userData.effortAnchor;
+  }
+  function setAppearance() {
+    const key=[selected,layers,vowel,phase,band,noteLabel].join('|');
+    if(!ready || key===lastAppearance)return;
+    lastAppearance=key;
+    surface.dataset.band=band;surface.dataset.phase=phase;surface.dataset.vowel=vowel;
+    const cues=effortCues(vowel,band,phase);
+    activeCues=new Map(cues.map(c=>[c.anchor,c]));
+    effortOverlay.update(cues,phase==='sound'&&band!=='outside'?noteLabel:'');
+    overlayList.length=0;
+    for(const part of parts){
+      const kind=part.userData.kind,anchor=cueFor(part);
+      const cue=layers&&activeCues.get(anchor), tone=cue&&cueMaterials[cue.kind];
+      part.userData.cueHit=cue?anchor:null;
+      const isBone=kind==='bone'||part.name==='mandible';
+      part.material=tone?tone.solid:isBone?materials.bone:kind==='skin'?materials.skin:materials.muscle;
+      const copy=overlays.get(part);
+      if(copy){copy.visible=Boolean(tone);if(tone){copy.material=tone.ghost;overlayList.push(copy);}}
+    }
+    markers.hidden=!layers;
+    canvas.setAttribute('aria-label','회전 가능한 3D 전신 모형. '+(layers?cues.map(c=>c.place+' '+c.action).join('. '):''));
+    schedule();
+  }
+  function placeCamera() {
+    const aspect=width/height;
+    const baseline=Math.max(bodyHeight*1.115,.78/aspect);
+    const half=baseline/(2*magnify);
+    camera.left=-half*aspect; camera.right=half*aspect; camera.top=half; camera.bottom=-half;
+    const focusWeight=bounded((magnify-1)/.85,0,1);
+    camAim.set(0,bodyHeight*.50+(pickedTarget-bodyHeight*.50)*focusWeight+panY,0);
+    camera.position.set(Math.sin(yaw)*Math.cos(pitch)*4,Math.sin(pitch)*4,Math.cos(yaw)*Math.cos(pitch)*4).add(camAim);
+    camera.lookAt(camAim); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    projected.set(0,.003,0).project(camera);
+    floor.style.left=(projected.x+1)*width*.5+'px'; floor.style.top=(1-projected.y)*height*.5+'px';
+    const floorWidth=.73*height/(half*2);
+    floor.style.width=floorWidth+'px'; floor.style.height=Math.max(5,floorWidth*Math.abs(Math.sin(pitch))*.84)+'px';
+  }
+  function render() {
+    frame=0; if (failed) return;
+    placeCamera();
+    scene.updateMatrixWorld(true); overlay.updateMatrixWorld(true);
+    if (webgl) {
+      webgl.clear(); webgl.render(scene,camera);
+      if (overlayList.length) { webgl.clearDepth(); webgl.render(overlay,camera); }
+    } else if(software && width>1 && height>1) {
+      // During playback the inexpensive projected flow can move between CPU
+      // mesh frames. Camera moves and selections always refresh immediately.
+      const view=[yaw,pitch,magnify,panY,pickedTarget,width,height,lastAppearance].join('|'),now=performance.now();
+      if(view!==lastSoftwareView || now-lastSoftwareFrame>75 || progress===0 || progress===1) {
+        software.render(parts,overlayList,camera);lastSoftwareView=view;lastSoftwareFrame=now;
+      }
+    }
+    airway.render(camera,width,height,phase,progress,ready&&layers&&band!=='outside');
+    effortOverlay.draw(camera,width,height,phase==='inhale'?progress:phase==='sound'?1-progress:0);
+  }
+  function schedule() { if (!frame) frame=requestAnimationFrame(render); }
+  function resize() {
+    const rect=surface.getBoundingClientRect();
+    width=Math.max(1,Math.round(rect.width)); height=Math.max(1,Math.round(rect.height));
+    webgl?.setSize(width,height,false); software?.setSize(width,height); schedule();
+  }
+  const sizeObserver = new ResizeObserver(resize);
+  sizeObserver.observe(container);
+  function shapeTongue(pose,poseName) {
+    if(!tongueRest || poseName===lastTongueVowel)return;
+    lastTongueVowel=poseName;
+    const {geometry,positions,bounds}=tongueRest,attr=geometry.attributes.position;
+    for(let i=0;i<attr.count;i++) {
+      const k=3*i,x=positions[k],y=positions[k+1],z=positions[k+2];
+      const longitudinal=bounded((z-bounds.min.z)/(bounds.max.z-bounds.min.z),0,1);
+      const upper=bounded((y-bounds.min.y)/(bounds.max.y-bounds.min.y),0,1);
+      const dorsum=Math.exp(-((longitudinal-pose.arch)**2)/.12)*Math.sin(Math.PI*longitudinal)*(.26+.74*upper);
+      attr.setXYZ(i,x,y+pose.height*dorsum,z+pose.forward*dorsum);
+    }
+    attr.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  }
+  function shapeFolds() {
+    if (!foldRest || lastFoldPose===(band==='outside'?'rest':phase)) return;
+    lastFoldPose=band==='outside'?'rest':phase;
+    const {geometry,original,side,bounds}=foldRest;
+    const attr=geometry.attributes.position, depth=bounds.max.z-bounds.min.z;
+    // The two vocalis meshes separate posteriorly for inhalation. Distances
+    // illustrate the direction of the movement in this particular atlas.
+    const opening=lastFoldPose==='inhale'?.003:lastFoldPose==='rest'?.0015:0;
+    for(let i=0;i<attr.count;i++) {
+      const posterior=bounded((bounds.max.z-original[3*i+2])/depth,0,1);
+      attr.setX(i,original[3*i]+opening*side[i]*posterior);
+    }
+    attr.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  }
+  function updatePose() {
+    const breath=phase==='inhale'?progress:phase==='sound'?1-progress:0;
+    const speaking=band!=='outside'&&(phase==='sound'||phase==='idle');
+    const pose=speaking?oralPoses[vowel]:quietMouth;
+    shapeTongue(pose,speaking?vowel:'quiet');shapeFolds();
+    for (const part of parts) {
+      const kind=part.userData.kind;
+      let y=0,z=0,sx=1,sz=1;
+      if (kind==='diaphragm') y=-.014*breath;
+      if (kind==='ribs') { sx=1+.018*breath; sz=1+.012*breath; y=.003*breath; }
+      if (kind==='abdomen') { sx=1+.008*breath; sz=1+.016*breath; }
+      if (kind==='jaw') y=-.007*pose.opening;
+      if (kind==='lips') { z=pose.round?.006:0; sx=pose.round?.84:1; }
+      if (part.name==='folds') {
+        // Qualitative elongation about the anterior attachment; outside the
+        // learner's stated range we keep the neutral model. No strength values
+        // are inferred from pitch, loudness, or a recording.
+        sz=phase==='sound'?(band==='high'?1.13:band==='low'?.955:1):1;
+        z=.024*(1-sz);
+      }
+      part.position.set(0,y,z); part.scale.set(sx,1,sz);
+      const duplicate=overlays.get(part);
+      if (duplicate) { duplicate.position.copy(part.position);duplicate.scale.copy(part.scale); }
+    }
+    schedule();
+  }
+  function setVoice(v,b,p,t) {
+    const nextV=Object.hasOwn(oralPoses,v)?v:vowel;
+    const nextB=['low','mid','high','outside'].includes(b)?b:band;
+    const nextP=['idle','inhale','sound','rest'].includes(p)?p:phase;
+    const nextT=Number.isFinite(t)?bounded(t,0,1):nextP===phase?progress:.5;
+    if(nextV===vowel&&nextB===band&&nextP===phase&&nextT===progress)return;
+    const changed=nextV!==vowel||nextB!==band||nextP!==phase;
+    vowel=nextV;band=nextB;phase=nextP;progress=nextT;
+    if(changed)setAppearance();
+    updatePose();
+  }
+  function selectRegion(id) {
+    if (!(id in names)) return;
+    selected=id;pickedTarget=anchors[id].y;panY=0;setAppearance();
+  }
+  function focusRegion(id) {
+    if (!(id in names)) return;
+    selectRegion(id);
+    const framing = {
+      mouth:[.77,4.3,1.575], larynx:[.38,4.0,1.49], ribs:[-.67,2.45,1.285],
+      diaphragm:[.36,2.55,1.21], abdomen:[-.38,2.25,1.066], posture:[Math.PI-.2,1.17,.82]
+    }[id];
+    yaw=framing[0];magnify=framing[1];pickedTarget=framing[2];pitch=.055;panY=0;schedule();
+  }
+  function pick(event) {
+    if (!ready) return;
+    const rect=canvas.getBoundingClientRect();
+    mouse.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    ray.setFromCamera(mouse,camera);
+    const frontHits=ray.intersectObjects(overlayList,false);
+    const first=frontHits[0] || ray.intersectObjects(parts,false)[0];
+    if (!first) return;
+    const anchor=first.object.userData.cueHit;
+    if(layers&&anchor&&activeCues.has(anchor)&&onCue){onCue(anchor);return;}
+    let loc=first.object.userData.location;
+    if (!loc) {
+      const rel=first.point.y/bodyHeight;
+      if (rel>.89) loc='mouth'; else if (rel>.823) loc='larynx';
+      else if (rel>.66) loc='ribs'; else if (rel>.61) loc='diaphragm'; else if (rel>.50) loc='abdomen'; else loc='posture';
+      if (Math.abs(first.point.x)>.20 && rel<.79) loc='posture';
+    }
+    choose(loc);
+  }
+  function zoom(factor) { magnify=bounded(magnify*factor,.78,4.8); schedule(); }
+  const pointers=new Map();
+  let gesture=null;
+  canvas.addEventListener('contextmenu',event=>event.preventDefault());
+  canvas.addEventListener('pointerdown',event=>{
+    if (event.button!==0 && event.button!==2 && event.button!==1) return;
+    canvas.setPointerCapture(event.pointerId);pointers.set(event.pointerId,[event.clientX,event.clientY]);
+    if (pointers.size===1) gesture={startX:event.clientX,startY:event.clientY,moved:false,pan:event.button!==0 || event.shiftKey};
+    if (pointers.size===2) { gesture.moved=true; const [a,b]=[...pointers.values()]; gesture.span=Math.hypot(a[0]-b[0],a[1]-b[1]); }
+    canvas.classList.add('is-moving');
+  });
+  canvas.addEventListener('pointermove',event=>{
+    const prev=pointers.get(event.pointerId); if (!prev || !gesture) return;
+    const dx=event.clientX-prev[0],dy=event.clientY-prev[1];
+    pointers.set(event.pointerId,[event.clientX,event.clientY]);
+    if (pointers.size>=2) {
+      const [a,b]=[...pointers.values()];const span=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if (gesture.span>0 && span>0) zoom(span/gesture.span);
+      gesture.span=span;
+    } else {
+      if (Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)>4) gesture.moved=true;
+      if (!gesture.moved) return;
+      if (gesture.pan) panY=bounded(panY+dy*bodyHeight/(height*magnify),-.85,.85);
+      else { yaw-=dx*.009; pitch=bounded(pitch+dy*.006,-.55,.78); }
+    }
+    schedule();
+  });
+  function release(event,cancelled=false) {
+    if (!pointers.has(event.pointerId)) return;
+    if (!cancelled && gesture && !gesture.moved && pointers.size===1) pick(event);
+    pointers.delete(event.pointerId);
+    if (!pointers.size) { gesture=null;canvas.classList.remove('is-moving'); }
+  }
+  canvas.addEventListener('pointerup',event=>release(event));
+  canvas.addEventListener('pointercancel',event=>release(event,true));
+  canvas.addEventListener('wheel',event=>{
+    event.preventDefault();const unit=event.deltaMode===1?16:event.deltaMode===2?height:1;
+    zoom(Math.exp(-bounded(event.deltaY*unit,-500,500)*.0016));
+  },{passive:false});
+
+  async function start() {
+    const atlasPromise=loadAtlas(new URL('./assets/anatomy.glb',import.meta.url));
+    if (!webgl) {
+      const {createSoftwareRenderer}=await import('./viewer-software.js');
+      software=createSoftwareRenderer(canvas);resize();
+    }
+    const atlas=await atlasPromise;
+    const bounds=new T.Box3().setFromObject(atlas);
+    const scale=1.74/(bounds.max.y-bounds.min.y);
+    const center=bounds.getCenter(new T.Vector3());
+    const normalize=new T.Matrix4().makeScale(scale,scale,scale).multiply(new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));
+    const identity = new T.Matrix4(), identityValues = identity.elements;
+    function addPart(geometry,kind,region,name,anchor=null) {
+      const item=new T.Mesh(geometry,materials.muscle);
+      item.name=name; item.userData.kind=kind; item.userData.location=categoryToRegion[kind] || categoryToRegion[region];
+      item.userData.effortAnchor=anchor || (Object.hasOwn(cueRegions,name)?name:null);
+      if(name==='jaw')item.userData.effortAnchor=null;
+      geometry.computeBoundingSphere(); scene.add(item);parts.push(item);
+      if(kind==='tongue') {
+        geometry.computeBoundingBox();
+        tongueRest={geometry,positions:geometry.attributes.position.array.slice(),bounds:geometry.boundingBox.clone()};
+      }
+      if (anchor || ['tongue','lips','jaw','larynx','diaphragm','abdomen','ribs'].includes(kind)) {
+        const copy=new T.Mesh(geometry,materials.muscle);copy.visible=false;copy.userData=item.userData;overlays.set(item,copy);overlay.add(copy);
+      }
+    }
+    atlas.traverse(part=>{
+      if (!part.isMesh) return;
+      const kind=classify(part);
+      if (kind==='skin' && part.name!=='skin_head') return;
+      const transform=normalize.clone().multiply(part.matrixWorld);
+      if (transform.elements.some((v,i)=>Math.abs(v-identityValues[i])>1e-7)) part.geometry.applyMatrix4(transform);
+      if (part.name==='folds' && part.geometry.index && part.userData.components?.length===2) {
+        const g=part.geometry,pos=g.attributes.position,indices=g.index.array;
+        g.computeBoundingBox();
+        const groups=part.userData.components.map(([, ,start,count])=>new Set(indices.subarray(start*3,(start+count)*3)));
+        const center=group=>Array.from(group).reduce((sum,i)=>sum+pos.getX(i),0)/group.size;
+        const left=center(groups[0])<center(groups[1])?0:1;
+        const side=new Int8Array(pos.count);
+        groups.forEach((group,index)=>group.forEach(i=>{side[i]=index===left?-1:1;}));
+        foldRest={geometry:g,original:pos.array.slice(),side,bounds:g.boundingBox.clone()};
+      }
+      for(const {anchor,geometry} of splitEffortMuscles(part)){
+        if(anchor==='posture')addPart(geometry,'posture','posture','postural_support');
+        else addPart(geometry,'muscle',anchor==='jawOpen'?'mouth':cueRegions[anchor],'effort-'+anchor,anchor);
+      }
+      if (part.name==='larynx' && part.userData.components?.length && part.geometry.index) {
+        const original=part.geometry.index.array, subset=[], ordinary=[];
+        const match=/cricothyroid/i;
+        for (const [,name,start,count] of part.userData.components) {
+          const target = match.test(name) ? subset : ordinary;
+          for (let i=3*start; i<3*(start+count); i++) target.push(original[i]);
+        }
+        if (subset.length && ordinary.length && subset.length+ordinary.length===original.length) {
+          const regionGeometry=new T.BufferGeometry();
+          regionGeometry.setAttribute('position',part.geometry.attributes.position);
+          regionGeometry.setAttribute('normal',part.geometry.attributes.normal);
+          regionGeometry.setIndex(subset);part.geometry.setIndex(ordinary);
+          addPart(regionGeometry,'larynx','larynx','cricothyroid');
+        }
+      }
+      addPart(part.geometry,kind,part.userData.region,part.name);
+    });
+    if (!parts.length) throw new Error('Empty anatomy atlas');
+    ready=true;status.hidden=true;setAppearance();updatePose();resize();render();onReady?.();
+  }
+  start().catch(error=>{
+    failed=true;status.hidden=false;status.textContent='인체 모형을 불러오지 못했습니다.';
+    console.error('3D atlas:',error);
+  });
+  resize();
+  return {
+    selectRegion,
+    focusRegion,
+    setOpenCue:effortOverlay.setOpen,
+    setVoiceContext({vowel:v,band:b,phase:p,progress:t,noteLabel:n}={}){
+      if(n!==undefined)noteLabel=n;
+      setVoice(v,b,p,t);setAppearance();
+    },
+    setVowel(id) {setVoice(id);},
+    setView(id) { yaw=id==='side'?Math.PI/2:id==='back'?Math.PI:0; pitch=initialPitch;panY=0;schedule(); },
+    zoom,
+    reset() { yaw=defaultYaw;pitch=initialPitch;magnify=1;panY=0;schedule(); },
+    orbit(radians) { yaw+=radians;schedule(); },
+    setPhase(id,t=0) {setVoice(undefined,undefined,id,t);},
+    setLayers(enabled) { if(layers!==!!enabled){layers=!!enabled;setAppearance();} }
+  };
+}

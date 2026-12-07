@@ -1,0 +1,28 @@
+BodyParts3D
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+
+Data publisher and current license
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://creativecommons.org/licenses/by/4.0/
+
+Sources
+BodyParts3D 3.0 (2011-09-15), 99% polygon-reduced meshes
+https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20110915/
+BodyParts3D 4.0 (2013-06-19), 99% polygon-reduced IS-A meshes and ontology tables
+https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20130619/
+
+The original 3.0 files also carry a CC Attribution-Share Alike 2.1 Japan notice:
+https://creativecommons.org/licenses/by-sa/2.1/jp/
+This adaptation of the 3D geometry in anatomy.glb is made available under CC BY-SA 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Adaptation for Vocal Atlas: selected surface, skeletal, and muscular structures were decimated,
+regrouped and converted to a Y-up, positive-Z-forward glTF mesh with the standing model
+scaled to 1.74 display units. Internal tongue and laryngeal structures from release 4.0 were
+registered against the mandible, hyoid and thyroid cartilage of release 3.0.
+The skin was split into head and body sections. The model depicts one anatomical reference.
+Node metadata identifies the source structures and triangle ranges.
+
+Original article
+Mitsuhashi N et al. BodyParts3D: 3D structure database for anatomical concepts.
+Nucleic Acids Research 37, D782-D785 (2009). https://doi.org/10.1093/nar/gkn613

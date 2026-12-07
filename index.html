@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101719">
+  <meta name="description" content="내 음역과 부를 음, 한국어 발음을 골라 3D 몸에서 호흡과 성대, 혀의 움직임을 살펴보세요.">
+  <title>Vocal Atlas | 3D 발성 지도</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./voice-map.css">
+  <link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+<header class="mast"><div class="shell mast-inner">
+  <a class="brand" href="./"><img src="./mark.svg" alt="" width="32" height="32">Vocal <span>Atlas</span></a>
+  <button class="quiet" id="source-open"><i data-icon="book"></i>자료 출처</button>
+</div></header>
+<main class="shell">
+  <div class="intro"><h1>3D 발성 지도</h1><p>내 음역과 부를 음, 발음을 고르면 전신 모형에서 호흡과 근육의 움직임을 볼 수 있어요.</p></div>
+  <section class="inputs" aria-label="발성 조건">
+    <fieldset class="range-field"><legend>내가 편하게 내는 음역</legend>
+      <div class="input-row"><label class="select-label"><span>낮은 음</span><select id="low" aria-label="편하게 내는 가장 낮은 음"></select></label><span class="to">~</span><label class="select-label"><span>높은 음</span><select id="high" aria-label="편하게 내는 가장 높은 음"></select></label></div>
+      <p class="hint" id="range-hint" aria-live="polite"></p>
+    </fieldset>
+    <fieldset class="note-field"><legend>부를 음</legend>
+      <div class="input-row"><div class="stepper"><button id="down" aria-label="반음 내리기">−</button><select id="note" aria-label="부를 음"></select><button id="up" aria-label="반음 올리기">+</button></div><button class="sound-button" id="hear" aria-label="선택한 음과 모음 듣기" title="선택한 음과 모음 듣기"><i data-icon="volume"></i></button></div>
+      <p class="hint" id="band" aria-live="polite"></p>
+    </fieldset>
+    <fieldset class="speech-field"><legend>발음</legend>
+      <div class="vowels" id="vowels" aria-label="모음 고르기"></div>
+      <details id="syllable-settings"><summary>한글 한 음절 입력</summary>
+        <form id="syllable-form"><label for="syllable">부를 글자</label><input id="syllable" type="text" autocomplete="off" placeholder="예: 강" aria-describedby="syllable-error"><button>적용</button></form><p class="hint" id="syllable-error" aria-live="polite"></p>
+      </details>
+    </fieldset>
+  </section>
+  <div class="desk">
+    <section class="model-panel" aria-label="회전하는 3D 인체와 호흡">
+      <div class="map-key"><div class="map-context"><strong id="model-note"></strong><span id="model-phase"></span></div><div class="effort-key" aria-label="몸 위 표시의 뜻"><span data-kind="engage"><i></i>가볍게 쓰기</span><span data-kind="release"><i></i>힘 빼기</span><span data-kind="motion"><i></i>몸의 움직임</span></div></div>
+      <div class="stage">
+        <div class="stage-head"><div class="stage-title"><i data-icon="cube"></i><h2>전신 모형</h2></div>
+          <div class="views" aria-label="보는 방향"><button data-view="front" aria-pressed="true">정면</button><button data-view="side" aria-pressed="false">옆면</button><button data-view="back" aria-pressed="false">뒷면</button></div>
+        </div>
+        <div id="viewport" tabindex="0" aria-label="3D 인체. 드래그하거나 좌우 방향키로 회전하고 더하기와 빼기 키로 확대하거나 축소하세요."></div>
+        <div class="effort-insight" id="effort-insight" hidden><button id="dismiss-cue" aria-label="부위 설명 닫기"><i data-icon="x"></i></button><strong id="insight-title"></strong><p id="insight-text"></p></div>
+        <div class="stage-foot"><span><i data-icon="orbit"></i>드래그로 회전</span><div class="camera"><button id="zoom-in" aria-label="확대" title="확대"><i data-icon="plus"></i></button><button id="zoom-out" aria-label="축소" title="축소"><i data-icon="minus"></i></button><button id="reset" aria-label="전신으로 돌아가기" title="전신으로 돌아가기"><i data-icon="reset"></i></button></div><button id="show-layers" aria-pressed="true"><i data-icon="layers"></i>힘 표시</button></div>
+      </div>
+      <div class="transport"><div class="phase-line"><button id="play" class="play-button"><i data-icon="play"></i><span>동작 재생</span></button><div class="phase-tabs" aria-label="호흡 단계"><button data-phase="inhale">들숨</button><button data-phase="sound" aria-pressed="true">발성</button><button data-phase="rest">쉬기</button></div></div>
+        <div class="timeline" aria-hidden="true"><div></div></div><p id="phase-caption"></p>
+      </div>
+    </section>
+    <section class="readout" aria-label="선택한 발성의 몸 안내">
+      <div class="read-head"><div class="chosen"><h2 id="selection"></h2><span id="frequency"></span></div><p id="summary"></p></div>
+      <div id="body-cues"></div>
+      <div class="release"><i data-icon="bulb"></i><p id="release"></p></div>
+      <details id="anatomy-detail" class="detail"><summary>부위별로 자세히 보기</summary>
+        <div class="parts" id="parts" aria-label="자세히 볼 부위"></div><h3 id="part-name"></h3><p id="part-action"></p><p id="part-practice"></p><button class="link-button" id="look-at">모형에서 확대</button>
+      </details>
+    </section>
+    <section class="articulation" aria-label="현재 발음의 입 안 단면">
+      <div class="tract-title"><i data-icon="mouth"></i><h2 id="tract-title"></h2></div>
+      <div class="tract-contents"><div id="tract"></div><div><strong id="oral-title"></strong><p id="oral-notes"></p><p id="syllable-cue" hidden></p></div></div>
+    </section>
+  </div>
+</main>
+<footer class="shell"><p>몸 위의 표시는 선택한 음과 발음을 내는 예시예요. 실제로 쓰는 힘은 소리 크기와 개인의 발성에 따라 달라요.</p><span>Vocal Atlas</span></footer>
+<dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
+<noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+<script src="./voice-map.js" type="module"></script>
+</body>
+</html>
