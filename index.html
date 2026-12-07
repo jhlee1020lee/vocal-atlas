@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./voice-map.css">
   <link rel="stylesheet" href="./viewer.css?v=first-lesson">
   <link rel="stylesheet" href="./lesson.css">
-  <link rel="stylesheet" href="./pitch-compare.css?v=body-lens">
+  <link rel="stylesheet" href="./pitch-compare.css?v=muscle">
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
@@ -40,12 +40,20 @@
   <section id="pitch-compare" aria-label="같은 발음으로 두 음 비교" hidden>
     <div class="compare-heading"><h2 id="compare-title"></h2><label>발음 <select id="compare-vowel" aria-label="두 음에 공통으로 쓸 발음"></select></label></div>
     <div class="compare-toolbar">
-      <div class="views" role="group" aria-label="비교할 부위"><button data-area="voice" aria-pressed="true">발성 한눈에</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">배와 옆구리</button></div>
+      <div class="views" role="group" aria-label="비교할 부위"><button data-area="practice" aria-pressed="true">높은 음 따라 하기</button><button data-area="voice" aria-pressed="false">성대 진동</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">호흡 보기</button></div>
       <div class="views" role="group" aria-label="비교할 호흡 단계"><button data-pair-phase="inhale" aria-pressed="false">들숨</button><button data-pair-phase="sound" aria-pressed="true">발성</button></div>
     </div>
     <p id="compare-error" role="status" hidden></p>
+    <section class="practice-controls" aria-label="높은 음 연습">
+      <div class="practice-steps" role="group" aria-label="연습 단계"><button data-practice-step="0">숨 준비</button><button data-practice-step="1">낮게 시작</button><button data-practice-step="2">음 올리기</button><button data-practice-step="3">유지</button></div>
+      <div class="practice-prompt" aria-live="polite"><strong id="practice-step"></strong><p id="practice-cue"></p></div>
+      <div class="practice-actions"><button id="practice-play" aria-pressed="false">따라 하기</button><button id="practice-audio" aria-pressed="true">예시음 켜짐</button><input type="range" id="practice-time" aria-label="높은 음 연습 시점" min="0" max="6.5" step=".01" value="0"><span id="practice-clock">0.0초</span><button id="practice-closer">간격을 온음으로 줄이기</button></div>
+      <div class="practice-focus" role="group" aria-label="관찰할 근육"><button data-practice-focus="body">상체</button><button data-practice-focus="neck">목 안 확대</button><button data-practice-focus="flank">옆구리 확대</button></div>
+      <p id="practice-observe"></p>
+    </section>
     <div class="compare-playback"><button id="compare-play" aria-pressed="false">동작 재생</button><label>동작 위치 <input type="range" id="compare-time" aria-label="두 모형의 공통 동작 위치" min="0" max="1" step=".005" value=".35"></label><button id="compare-reset">시점 초기화</button></div>
     <div class="compare-pair" id="compare-pair"></div>
+    <p class="practice-anatomy-note">음높이를 바꾸면 목 안 근육이 저절로 성대의 길이와 장력을 조절해요. 목 바깥은 편하게 두세요. 모형은 움직임을 알아보기 쉽게 키웠어요. 옆구리가 움직이는 폭과 느껴지는 힘은 사람마다 달라요.</p>
     <details class="compare-reading"><summary>그림 읽는 법</summary><p id="compare-help"></p><p>동그란 확대창은 목 안을 위에서 본 모습이에요. 성대가 한 번 여닫힐 때마다 아래 그래프에 봉우리 하나를 그렸어요. 두 그래프는 같은 시간을 나타내고, 확대창은 실제 진동을 <span id="compare-speed">1/300</span> 속도로 보여 줘요.</p><p>손 그림은 옆구리에 가볍게 손을 얹어 숨을 느껴 볼 자리예요. 화살표는 옆구리가 움직이는 방향이에요. 성대 길이와 몸의 움직임은 원리를 보여 주기 위해 단순화했어요.</p></details>
   </section>
   <div class="desk">
@@ -92,6 +100,6 @@
 <footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
 <dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
 <noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="./voice-map.js?v=body-lens" type="module"></script>
+<script src="./voice-map.js?v=muscle" type="module"></script>
 </body>
 </html>

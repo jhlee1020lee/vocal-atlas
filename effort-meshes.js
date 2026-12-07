@@ -52,6 +52,24 @@ function compactGeometry(source, bucket) {
   return geometry;
 }
 
+// Separate the actual named structures from the bundled anatomy for the cutaway.
+export function splitPracticeParts(part) {
+  if (!['larynx','abdomen'].includes(part.name)) return [];
+  const components=part.userData.components,source=part.geometry,index=source.index?.array;
+  if (!components||!index) return [];
+  const buckets=new Map(),rest={indices:[],components:[]};
+  for(const component of components){
+    const name=component[1];
+    const key=name==='thyroid cartilage'?'thyroid':name==='cricoid cartilage'?'cricoid':
+      name.includes('part of cricothyroid')?'cricothyroid':name.endsWith('external oblique')?'external-oblique':null;
+    if(key&&!buckets.has(key))buckets.set(key,{indices:[],components:[]});
+    appendComponent(key?buckets.get(key):rest,index,component);
+  }
+  if(!buckets.size)return [];
+  source.setIndex(rest.indices);part.userData.components=rest.components;
+  return [...buckets].map(([name,bucket])=>({name,geometry:compactGeometry(source,bucket)}));
+}
+
 /** Split once per source mesh, after applying any world normalization.
  *  Returns independent three.js geometries. The unselected triangles and
  *  their updated component ranges stay on part. Further calls are harmless.

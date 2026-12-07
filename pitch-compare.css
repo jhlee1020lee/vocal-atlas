@@ -91,3 +91,30 @@
   .fold-lens span {font-size:9px}
 }
 .pitch-card {container-type:inline-size}
+.practice-controls,.practice-card-action,.practice-anatomy-note {display:none}
+#pitch-compare[data-area=practice]:not(.invalid) :is(.practice-controls,.practice-card-action,.practice-anatomy-note) {display:block}
+#pitch-compare[data-area=practice] :is(.compare-reading,.compare-playback,.compare-toolbar>div:nth-child(2)) {display:none}
+.practice-controls {margin:12px 0}
+.practice-steps,.practice-focus,.practice-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.practice-steps button,.practice-focus button,.practice-actions button {min-height:32px;padding:4px 11px;border-radius:6px;border:1px solid #44594f;font-size:13px}
+.practice-steps button {border:0;border-bottom:2px solid #42534e;border-radius:0;color:#c0cdc6}
+.practice-steps button[aria-pressed=true] {border-color:#a0e5c5;color:#c8ffe1;font-weight:750}
+.practice-prompt {margin:9px 0 8px;line-height:1.45}.practice-prompt strong {font-size:17px}.practice-prompt p {font-size:14px;color:#d8e5dd}
+.practice-actions input {width:clamp(70px,14vw,210px);accent-color:#9de7c4}
+.practice-actions span {min-width:3.2em;color:#ccdad4;font-size:12px;font-variant-numeric:tabular-nums}
+#practice-play {background:#abe9cd;color:#132c21;font-weight:690;border-color:#abe9cd}
+.practice-focus {margin-top:9px}.practice-focus button[aria-pressed=true] {background:#34483e;color:#c0f5d9}
+#practice-observe {margin:4px 0 0;font-size:12px;color:#c0d0c7}
+.practice-card-action {font-size:14px;font-weight:650;padding:5px 12px;color:#e0f3e8;background:#23312d}
+.muscle-inset {position:absolute;left:6px;top:6px;width:clamp(68px,33%,158px);border:1px solid #688079;border-radius:10px;background:#142321ed;display:grid;justify-items:center;padding:1px 3px 3px}
+.muscle-inset canvas {width:100%;height:auto;display:block}
+.muscle-inset span {font-size:11px;color:#d8e9df}
+.practice-anatomy-note {margin:8px 0;max-width:82ch;color:#c3d0ca;font-size:13px}
+.atlas-surface[data-frame^=practice-] .atlas-floor {display:none}
+@media(max-width:600px){
+  .practice-controls {margin:7px 0}.practice-steps,.practice-actions,.practice-focus{gap:4px}
+  .practice-controls button {min-height:28px;padding:3px 6px;font-size:12px}
+  .practice-prompt {margin:6px 0}.practice-prompt strong {font-size:15px}.practice-prompt p {font-size:13px}
+  .practice-actions input {width:75px}.practice-focus {margin-top:6px}
+  .practice-card-action {padding:4px 7px;font-size:12px}.muscle-inset span {font-size:10px}
+}

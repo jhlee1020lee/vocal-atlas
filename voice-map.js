@@ -1,12 +1,12 @@
 import {vowels, regions, sources, tractDiagram} from './guide.js';
 import {icon} from './icons.js';
-import {enableAudio, silence, sound} from './sound.js';
-import {getVoiceCues, voiceSources} from './voice-cues.js?v=body-lens';
+import {enableAudio, silence, sound} from './sound.js?v=muscle';
+import {getVoiceCues, voiceSources} from './voice-cues.js?v=muscle';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
-import {createPitchComparison,pitchBand} from './pitch-compare.js?v=body-lens';
+import {createPitchComparison,pitchBand} from './pitch-compare.js?v=muscle';
 
 const $=id=>document.getElementById(id);
 const buttons=selector=>Array.from(document.querySelectorAll(selector));
@@ -328,7 +328,9 @@ function switchMode(mode){
   for(const key of ['lesson','explore','compare'])press($('mode-'+key),key===mode);
   $('settings').open=mode==='explore';
   if(mode==='compare'||location.hash==='#compare'){
-    const url=new URL(location.href);url.hash=mode==='compare'?'compare':'';history.replaceState(null,'',url);
+    const url=new URL(location.href);url.hash=mode==='compare'?'compare':'';
+    if(mode!=='compare')url.searchParams.delete('mode');
+    history.replaceState(null,'',url);
   }
   $('settings-value').textContent=name(state.note)+'  ‘'+state.text+'’';
   if(mode!=='compare')ensurePrimaryViewer();
@@ -379,13 +381,13 @@ for(const s of links){if(used.has(s.url))continue;used.add(s.url);const li=docum
 $('source-open').onclick=()=>$('sources').showModal();
 $('close').onclick=()=>$('sources').close();
 detail(region);render();enterLesson('prepare',false);
-if(location.hash==='#compare')switchMode('compare');
+if(location.hash==='#compare'||new URLSearchParams(location.search).get('mode')==='practice')switchMode('compare');
 else ensurePrimaryViewer();
 async function ensurePrimaryViewer(){
   if(primaryRequested)return;
   primaryRequested=true;
   try{
-    const {createViewer}=await import('./viewer.js?v=body-lens');
+    const {createViewer}=await import('./viewer.js?v=muscle');
     viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
       viewport.dataset.ready='true';
       if($('atlas').dataset.mode!=='compare')paintClock(true);

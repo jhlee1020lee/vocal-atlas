@@ -13,7 +13,7 @@ export function silence(){
   old.gain.gain.setTargetAtTime(0,now,.012);
   try{old.osc.stop(now+.06);}catch{}
 }
-export function sound(vowel, duration, pitch=147){
+export function sound(vowel, duration, pitch=147, glide=null){
   silence();
   if(!context || duration<=.1) return;
   const ctx=context, now=ctx.currentTime;
@@ -25,6 +25,10 @@ export function sound(vowel, duration, pitch=147){
     imag[h]=(.065+peaks)/Math.pow(h,.95);
   }
   osc.setPeriodicWave(ctx.createPeriodicWave(real,imag));osc.frequency.value=pitch;
+  if(glide&&glide.end>0){
+    osc.frequency.setValueAtTime(pitch,now+glide.wait);
+    osc.frequency.exponentialRampToValueAtTime(glide.target,now+glide.end);
+  }
   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.15,now+.08);
   gain.gain.setValueAtTime(.15,now+duration-.08);gain.gain.linearRampToValueAtTime(0,now+duration);
   osc.connect(gain).connect(ctx.destination);voice={osc,gain};
