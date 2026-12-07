@@ -3,6 +3,7 @@ import {effortCues} from './effort-cues.js?v=first-lesson';
 import {enableAudio,silence,sound} from './sound.js?v=muscle';
 import {createPitchPractice} from './pitch-practice.js?v=flank';
 import {createTrace} from './pair-illustrations.js';
+import {createEaseComparison} from './ease-comparison.js';
 
 export function pitchBand(note,low,high){
   if(low>=high||note<low||note>high)return 'outside';
@@ -40,7 +41,10 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
   const $=id=>document.getElementById(id);
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
   const region=$('pitch-compare'),views=[],sides=['lower','higher'],card=[];
-  let active=false,area='practice',phase='sound',progress=.35,raf=0,lastTick=null,opened=null;
+  const requested=new URLSearchParams(location.search).get('mode');
+  let active=false,area=requested==='ease'?'ease':'practice',phase='sound',progress=.35,raf=0,lastTick=null,opened=null;
+  let easePitch=null;
+  const ah=vowels.find(v=>v.id==='a');
   let viewerPromise,pair=[],rangeKey='',audioTimer=0,previewPending=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   for(const [i,id] of sides.entries()){
@@ -51,7 +55,9 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     const find=sel=>el.querySelector(sel);
     card.push({el,select:find('select'),hear:find('button'),meta:find('small'),stage:find('.pair-stage'),trace:createTrace(find('.pair-fold')),detail:find('.pair-detail'),cues:[]});
     const cue=document.createElement('p');cue.className='practice-card-action';el.querySelector('header').after(cue);card[i].action=cue;
+    const title=document.createElement('strong');title.className='ease-name';title.textContent=i?'편하게 낸 예':'목을 조인 예';el.querySelector('header').prepend(title);
     card[i].select.onchange=e=>{
+      if(i)delete state.easeNote;
       pair[i]=Number(e.target.value);state.pair=[...pair];save();stop();practice.reset();quiet();refresh();
     };
     card[i].hear.onclick=()=>{
@@ -75,10 +81,20 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     cardAction:(left,right)=>{card[0].action.textContent=left;card[1].action.textContent=right;},
     closer:()=>{state.pair=[pair[0],Math.min(pair[0]+2,pair[1])];save();refresh();}
   });
+  const ease=createEaseComparison({
+    frame:mode=>{region.dataset.easeFocus=mode.slice(5);views.forEach(v=>v.frameBody(mode));},
+    apply:(p,t,load,braced,relaxed)=>views.forEach((v,i)=>v.setEasePose(p,t,i?0:load,i?relaxed:braced)),
+    captions:(left,right)=>{card[0].action.textContent=left;card[1].action.textContent=right;},
+    hear:()=>{
+      const playing=$('ease-hear').getAttribute('aria-pressed')==='true';quiet();if(playing)return;
+      enableAudio();sound(ah,1.4,hz(easePitch));press($('ease-hear'),true);audioTimer=setTimeout(quiet,1500);
+    },quiet
+  });
+  $('ease-note').onchange=e=>{quiet();state.easeNote=Number(e.target.value);save();refresh();};
   for(const v of vowels)$('compare-vowel').add(new Option(v.ko,v.ko));
   $('compare-vowel').onchange=e=>chooseText(e.target.value);
-  function quiet(){clearTimeout(audioTimer);audioTimer=0;silence();card.forEach(c=>press(c.hear,false));}
-  function frameBoth(){if(area==='practice')practice.reframe();else views.forEach(v=>v.frameBody(area));}
+  function quiet(){clearTimeout(audioTimer);audioTimer=0;silence();press($('ease-hear'),false);card.forEach(c=>press(c.hear,false));}
+  function frameBoth(){if(area==='ease')ease.reframe();else if(area==='practice')practice.reframe();else views.forEach(v=>v.frameBody(area));}
   function stop(){cancelAnimationFrame(raf);raf=0;lastTick=null;press($('compare-play'),false);$('compare-play').textContent='동작 재생';}
   function setTime(t){
     progress=t;$('compare-time').value=String(t);
@@ -105,22 +121,26 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     });
   }
   region.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{
-    stop();quiet();practice.hide();area=b.dataset.area;opened=null;frameBoth();refresh();
+    stop();quiet();practice.hide();ease.hide();area=b.dataset.area;opened=null;frameBoth();refresh();
+    const url=new URL(location.href);
+    if(area==='ease'||area==='practice')url.searchParams.set('mode',area);
+    else url.searchParams.delete('mode');
+    history.replaceState(null,'',url);
   });
   region.querySelectorAll('[data-pair-phase]').forEach(b=>b.onclick=()=>{
     stop();phase=b.dataset.pairPhase;progress=phase==='inhale'?.78:.35;opened=null;refresh();setTime(progress);
   });
   function ensureViewers(){
-    if(!viewerPromise)viewerPromise=import('./viewer.js?v=muscle').then(({createViewer})=>{
+    if(!viewerPromise)viewerPromise=import('./viewer.js?v=ease').then(({createViewer})=>{
       card.forEach((c,i)=>{
         views[i]=createViewer(c.stage,null,()=>{
           c.stage.dataset.ready='true';
           if(previewPending&&card.every(item=>item.stage.dataset.ready==='true')){
             previewPending=false;
-            if(active&&area!=='practice'&&!reduced.matches&&!document.hidden&&readSelection().valid&&!raf){setTime(0);play();}
+            if(active&&area!=='practice'&&area!=='ease'&&!reduced.matches&&!document.hidden&&readSelection().valid&&!raf){setTime(0);play();}
           }
         },key=>details(opened===key?null:key),{
-          pair:sides[i],detailId:c.detail.id,onCamera:pose=>views[1-i]?.setCamera(pose),onNeckZoom:()=>practice.chooseFocus('neck')
+          pair:sides[i],detailId:c.detail.id,onCamera:pose=>views[1-i]?.setCamera(pose),onNeckZoom:()=>area==='ease'?ease.zoom():practice.chooseFocus('neck')
         });
       });
       frameBoth();if(active)refresh();
@@ -128,23 +148,26 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
   }
   function refresh(){
     if(!active)return;
-    const {vowel,valid}=readSelection(),{low,high}=state;
-    $('compare-title').textContent='‘'+vowel.ko+'’로 두 음 비교';
+    const selected=readSelection(),{valid}=selected,{low,high}=state,same=area==='ease',vowel=same?ah:selected.vowel;
+    region.dataset.area=area;
+    $('compare-title').textContent=same?'같은 ‘아’, 목에 드는 힘 비교':'‘'+vowel.ko+'’로 두 음 비교';
     $('compare-vowel').value=vowel.ko;
-    $('settings-value').textContent=noteName(low)+' ~ '+noteName(high)+'　‘'+state.text+'’';
+    $('settings-value').textContent=noteName(low)+' ~ '+noteName(high)+'　‘'+(same?'아':state.text)+'’';
     $('compare-error').hidden=valid;
     $('compare-error').textContent=valid?'':'위의 음과 발음 설정에서 높은 음을 낮은 음보다 높게 고르세요.';
     region.classList.toggle('invalid',!valid);
-    if(!valid){stop();quiet();practice.hide();return;}
+    if(!valid){stop();quiet();practice.hide();ease.hide();return;}
     const key=low+'/'+high;
     if(rangeKey!==key){
       card.forEach(c=>{
         c.select.replaceChildren();
         for(let n=low;n<=high;n++)c.select.add(new Option(noteName(n)+' '+solfege[n%12],String(n)));
       });
+      $('ease-note').replaceChildren(...Array.from(card[1].select.options,o=>new Option(o.text,o.value)));
       rangeKey=key;
     }
-    if(state.pair?.length===2&&state.pair.every(n=>Number.isInteger(n)&&n>=low&&n<=high)&&state.pair[0]<state.pair[1]){
+    const hasSelectedPair=state.pair?.length===2&&state.pair.every(n=>Number.isInteger(n)&&n>=low&&n<=high)&&state.pair[0]<state.pair[1];
+    if(hasSelectedPair){
       pair=[...state.pair];
     }else{
       const n=Math.max(low,Math.min(high,state.note));
@@ -157,24 +180,30 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     const windowMs=Math.max(1,Math.round(Math.min(3/hz(pair[0]),9/hz(pair[1]))*1000));
     const span=Math.tanh((pair[1]-pair[0])/14);
     const slowing=Math.max(300,Math.ceil(hz(pair[1])/100)*50);
+    const upperNote=hasSelectedPair?pair[1]:Math.max(pair[1],low+Math.round(.8*(high-low)));
+    easePitch=Number.isInteger(state.easeNote)&&state.easeNote>=low&&state.easeNote<=high?state.easeNote:upperNote;
+    $('ease-note').value=String(easePitch);
     $('compare-speed').textContent='1/'+slowing;
     card.forEach((c,i)=>{
-      const n=pair[i],freq=hz(n),band=pitchBand(n,low,high);
-      c.select.value=String(n);
+      const n=same?easePitch:pair[i],freq=hz(n),band=pitchBand(n,low,high);
+      c.select.value=String(pair[i]);
+      const label=same?(i?'편하게 낸 예':'목을 조인 예'):(i?'높은 음':'낮은 음');
+      c.el.setAttribute('aria-label',label+' 모형');c.stage.setAttribute('aria-label',label+' 3D 모형. 좌우 방향키로 함께 회전');
       for(const opt of c.select.options)opt.disabled=i?Number(opt.value)<=pair[0]:Number(opt.value)>=pair[1];
       c.meta.textContent=freq.toFixed(1)+' Hz / '+(state.personal?'내':'예시')+' 음역 '+{low:'낮은 쪽',mid:'가운데',high:'높은 쪽'}[band];
-      c.cues=area==='practice'?[]:bodyCues(vowel,band,phase,area,freq);
+      if(same)c.meta.textContent=noteName(n)+'  /  '+freq.toFixed(1)+' Hz  /  아';
+      c.cues=area==='practice'||same?[]:bodyCues(vowel,band,phase,area,freq);
       c.trace(phase,freq,windowMs);
-      views[i]?.setVoiceContext({vowel:vowel.id,band,phase,progress,noteLabel:noteName(n),pitchHz:freq,stretch:i?span:-span,slowing});
+      views[i]?.setVoiceContext({vowel:vowel.id,band,phase,progress,noteLabel:noteName(n),pitchHz:freq,stretch:same?0:i?span:-span,slowing:same?Math.max(300,Math.ceil(freq/100)*50):slowing});
       views[i]?.setPairCues(c.cues);
     });
-    details(opened);if(area==='practice')practice.show();else setTime(progress);
+    details(opened);if(same)ease.show();else if(area==='practice')practice.show();else setTime(progress);
   }
   function open(){active=true;region.hidden=false;refresh();ensureViewers();}
-  function leave(){if(active){stop();quiet();practice.hide();}active=false;region.hidden=true;}
+  function leave(){if(active){stop();quiet();practice.hide();ease.hide();}active=false;region.hidden=true;}
   region.addEventListener('pointerdown',()=>{previewPending=false;},{capture:true});
   region.addEventListener('keydown',()=>{previewPending=false;},{capture:true});
-  document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){stop();practice.stop();quiet();}});
-  reduced.addEventListener('change',()=>{if(reduced.matches){stop();practice.stop();}});
-  return {open,leave,refresh,interrupt(){stop();practice.reset();quiet();}};
+  document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){stop();practice.stop();ease.stop();quiet();}});
+  reduced.addEventListener('change',()=>{if(reduced.matches){stop();practice.stop();ease.stop();}});
+  return {open,leave,refresh,interrupt(){stop();practice.reset();ease.stop();quiet();}};
 }

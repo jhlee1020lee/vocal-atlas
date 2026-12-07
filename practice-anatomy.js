@@ -30,7 +30,7 @@ export function bindPracticeDeformation(name,geometry){
 }
 
 // Use the very same posed 3D meshes in the magnifier, also on devices without WebGL.
-export function createLarynxWindow(surface,onZoom){
+export function createLarynxWindow(surface,onZoom,cutaway){
   const button=document.createElement('button');button.type='button';button.className='muscle-inset';button.hidden=true;
   button.setAttribute('aria-label','목 안 근육 확대');
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
@@ -41,6 +41,7 @@ export function createLarynxWindow(surface,onZoom){
   const camera=new OrthographicCamera(-.029,.029,.0236,-.0236,.01,2);
   const center=new Vector3(0,1.504,.017);
   const tissues=[];
+  const insetFolds=cutaway.parts.map(part=>part.clone());
   let last='';
   function add(part){
     if(!Object.hasOwn(larynxColors,part.name))return;
@@ -48,13 +49,19 @@ export function createLarynxWindow(surface,onZoom){
     tissues.push({part,mesh});
   }
   const meshes=()=>tissues.map(t=>t.mesh);
-  function draw(visible,yaw,pitch,rise,phase,t){
+  function draw(visible,yaw,pitch,rise,phase,t,ease=false,load=0){
     button.hidden=!visible;if(!visible)return;
-    const key=[yaw,pitch,rise.toFixed(3),phase,Math.round(t*18)].join('/');
+    const key=[ease,yaw,pitch,rise.toFixed(3),load.toFixed(2),phase,Math.round(t*(ease?80:18))].join('/');
     if(key===last)return;last=key;
-    const heading=yaw+.44,elevation=pitch-.18;
+    const heading=ease?yaw:yaw+.44,elevation=ease?1.34:pitch-.18;
+    center.set(0,ease?1.502:1.504,ease?.020:.017);
+    camera.zoom=ease?1.23:1;
     camera.position.set(Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),Math.cos(heading)*Math.cos(elevation)).add(center);
     camera.lookAt(center);camera.updateProjectionMatrix();
+    if(ease){
+      insetFolds.forEach((m,i)=>{m.visible=true;m.matrixWorld.copy(cutaway.parts[i].matrixWorld);});
+      renderer.render(insetFolds,[],camera);return;
+    }
     for(const {part,mesh} of tissues){
       mesh.position.copy(part.position);mesh.scale.copy(part.scale);mesh.updateMatrixWorld(true);
     }

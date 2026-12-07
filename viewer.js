@@ -3,7 +3,8 @@ import { loadAtlas } from './viewer-model.js';
 import {createEffortOverlay} from './effort-overlay.js?v=body-lens';
 import {createBodyGestures} from './pair-illustrations.js';
 import {splitEffortMuscles,splitPracticeParts} from './effort-meshes.js?v=muscle';
-import {bindPracticeDeformation,createLarynxWindow,larynxColors} from './practice-anatomy.js';
+import {bindPracticeDeformation,createLarynxWindow,larynxColors} from './practice-anatomy.js?v=ease';
+import {createEaseCutaway,bindOuterTension} from './ease-anatomy.js';
 import {bindSkinMotion} from './skin-motion.js';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {expansion,ribWidth,ribLift,diaphragmDrop,oralBlend,createMotionArrows,createFoldInset,foldGap} from './breath-motion.js?v=body-lens';
@@ -121,7 +122,8 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
   surface.append(floor,canvas,airway.svg,markers,status); container.append(surface);
   const drawFoldInset=options.pair?null:createFoldInset(surface);
   const drawGestures=options.pair?createBodyGestures(wires,new T.Vector3()):null;
-  const muscleInset=options.pair?createLarynxWindow(surface,()=>options.onNeckZoom?.()):null;
+  const cutaway=options.pair?createEaseCutaway():null;
+  const muscleInset=cutaway?createLarynxWindow(surface,()=>options.onNeckZoom?.(),cutaway):null;
   if(options.pair)surface.dataset.pair=options.pair;
   let webgl, software, failed = false;
   try {
@@ -136,6 +138,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
   }
 
   const scene = new T.Scene(), overlay = new T.Scene();
+  if(cutaway)for(const part of cutaway.parts){part.visible=false;scene.add(part);}
   for (const layer of [scene, overlay]) {
     layer.add(new T.HemisphereLight(0xe4edeb,0x3b3837,.98));
     const key = new T.DirectionalLight(0xfff6eb,2.65); key.position.set(-3.4,4,2.9); layer.add(key);
@@ -161,6 +164,10 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
   const muscleMotions=[];
   const tissueMaterials=Object.fromEntries(Object.entries({...larynxColors,'external-oblique':0xcd8365,'effort-neck':0xa3bbb3}).map(([key,color])=>[key,material(color)]));
   let practiceRise=0;
+  const outerMotions=[];
+  const outerMaterial=material(0xabbbb0),flankMaterial=material(0xc98569);
+  let easeLoad=0,easeBreath=0;
+  const isEase=()=>framing.startsWith('ease-');
   const isPractice=()=>framing.startsWith('practice-');
   const anchors = Object.fromEntries(Object.entries(coordinates).map(([id,xyz])=>[id,new T.Vector3(...xyz)]));
   let ready=false, selected='diaphragm', layers=true, vowel='a', band='mid', phase='idle', progress=0;
@@ -207,8 +214,19 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
     }else if(framing==='mouth')visibleCues=cues.filter(c=>['jaw','lips','tongue','folds','neck'].includes(c.anchor));
     effortOverlay.update(options.pair?cues:visibleCues,!options.pair&&phase==='sound'&&band!=='outside'?noteLabel:'');
     overlayList.length=0;
+    if(cutaway)for(const item of cutaway.parts)item.visible=framing==='ease-throat';
     for(const part of parts){
       const kind=part.userData.kind,anchor=cueFor(part);
+      if(isEase()){
+        const throat=framing==='ease-throat',copy=overlays.get(part);
+        part.visible=!throat&&kind==='skin';part.material=materials.skin;
+        if(copy){
+          const tint=throat?null:part.name==='external-oblique'?flankMaterial:
+            ['effort-neck','effort-jaw'].includes(part.name)?outerMaterial:part.name==='rib_bones'?ribGlass:null;
+          copy.visible=Boolean(tint);if(tint){copy.material=tint;overlayList.push(copy);}
+        }
+        part.userData.cueHit=null;continue;
+      }
       if(isPractice()){
         const neck=framing==='practice-neck',color=tissueMaterials[part.name];
         part.visible=neck?Object.hasOwn(larynxColors,part.name):kind==='skin';
@@ -239,7 +257,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
       }
     }
     overlayList.sort((a,b)=>a.renderOrder-b.renderOrder);
-    markers.hidden=!layers||isPractice();
+    markers.hidden=!layers||isPractice()||isEase();
     canvas.setAttribute('aria-label',lessonStep==='prepare'&&band!=='outside'?'양손을 댈 아랫갈비 양옆에 손바닥 표시가 있는 3D 인체':'회전 가능한 3D 전신 모형. '+(layers?cues.map(c=>c.place+' '+c.action).join('. '):''));
     schedule();
   }
@@ -247,12 +265,13 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
     const aspect=width/height;
     const baseline=Math.max(bodyHeight*1.115,.78/aspect);
     const compactOverview=options.pair&&framing==='voice'&&width<285;
-    const half=framing==='practice-neck'?Math.max(.029,.029/aspect)*18/magnify:baseline/(2*magnify)*(compactOverview?1.15:1);
-    const shift=options.pair&&(framing==='voice'||framing==='practice-body')?half*aspect*(width<285?.16:.12):0;
+    const half=framing==='ease-throat'?Math.max(.023,.022/aspect)*18/magnify:framing==='practice-neck'?Math.max(.029,.029/aspect)*18/magnify:baseline/(2*magnify)*(compactOverview?1.15:1);
+    const shift=options.pair&&['voice','practice-body','ease-body'].includes(framing)?half*aspect*(width<285?.16:.12):0;
     camera.left=-half*aspect-shift; camera.right=half*aspect-shift; camera.top=half; camera.bottom=-half;
     const focusWeight=bounded((magnify-1)/.85,0,1);
     camAim.set(0,bodyHeight*.50+(pickedTarget-bodyHeight*.50+(compactOverview?.045:0))*focusWeight+panY,framing==='mouth'?.042:0);
     if(framing==='practice-neck')camAim.set(0,1.504+panY,.017);
+    if(framing==='ease-throat')camAim.set(0,1.502+panY,.02);
     camera.position.set(Math.sin(yaw)*Math.cos(pitch)*4,Math.sin(pitch)*4,Math.cos(yaw)*Math.cos(pitch)*4).add(camAim);
     camera.lookAt(camAim); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     projected.set(0,.003,0).project(camera);
@@ -272,11 +291,11 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
       // mesh frames. Camera moves and selections always refresh immediately.
       const view=[yaw,pitch,magnify,panY,pickedTarget,width,height,lastAppearance].join('|'),now=performance.now();
       if(view!==lastSoftwareView || now-lastSoftwareFrame>75 || progress===0 || progress===1) {
-        software.render(parts,overlayList,camera);lastSoftwareView=view;lastSoftwareFrame=now;
+        software.render(framing==='ease-throat'?cutaway.parts:parts,overlayList,camera);lastSoftwareView=view;lastSoftwareFrame=now;
       }
     }
-    muscleInset?.draw(ready&&framing==='practice-body',yaw,pitch,practiceRise,phase,progress);
-    airway.render(camera,width,height,phase,progress,ready&&layers&&!isPractice()&&band!=='outside');
+    muscleInset?.draw(ready&&['practice-body','ease-body'].includes(framing),yaw,pitch,practiceRise,phase,progress,isEase(),easeLoad);
+    airway.render(camera,width,height,phase,progress,ready&&layers&&!isPractice()&&!isEase()&&band!=='outside');
     drawMotion(camera,width,height,phase,progress,band,vowel,ready&&layers,framing);
     drawFoldInset?.(phase,progress,ready&&layers&&!lessonStep&&band!=='outside'&&framing==='mouth',frequency);
     drawGestures?.(camera,width,height,phase,progress,ready&&layers&&framing==='voice'&&band!=='outside');
@@ -321,16 +340,23 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
     attr.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
   }
   function updatePose() {
-    const breath=band==='outside'?0:expansion(phase,progress);
+    const ease=isEase();
+    const breath=band==='outside'?0:ease?easeBreath:expansion(phase,progress);
     const practice=isPractice();
-    for(const move of muscleMotions)move(practice?practiceRise:0,practice?breath:0);
+    for(const move of muscleMotions)move(practice?practiceRise:0,practice||ease?breath:0);
+    for(const move of outerMotions)move(ease?easeLoad:0);
+    if(ease){
+      const opening=phase==='inhale'?1:phase==='rest'?progress:0;
+      cutaway.pose(easeLoad,opening,phase==='sound'?foldGap(phase,progress,frequency,slowBy):0);
+      outerMaterial.color.setHex(0xa7bcaf).lerp(cueMaterials.engage.solid.color,easeLoad);
+    }
     const blend=band==='outside'?0:Math.round(oralBlend(phase,progress)*24)/24;
     const v=oralPoses[vowel];
     const pose={...v,height:v.height*blend,forward:v.forward*blend,opening:quietMouth.opening+(v.opening-quietMouth.opening)*blend};
     shapeTongue(pose,vowel+blend);shapeFolds();
     for(const deform of skinMotions){
       const skinVisible=lessonStep||options.pair;
-      deform(skinVisible?breath*(practice?1.4:1):0,skinVisible?pose.opening-quietMouth.opening:0,skinVisible&&pose.round?blend:0);
+      deform(skinVisible?breath*(practice||ease?1.4:1):0,skinVisible?pose.opening-quietMouth.opening:0,skinVisible&&pose.round?blend:0);
     }
     if(diaphragmRest&&diaphragmRest.breath!==breath){
       const {attr,ys,drops}=diaphragmRest;
@@ -343,7 +369,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
       if (kind==='ribs'||part.name==='rib_bones') { sx=ribWidth(breath); sz=1+.055*breath; y=ribLift(breath); }
       if (kind==='lung') { sx=1+.07*breath;sy=1+.13*breath;sz=1+.06*breath;y=1.448*(1-sy); }
       if (kind==='abdomen') { sx=1+.041*breath; sz=1+.076*breath; }
-      if(practice&&part.name==='external-oblique'){sx=1;sz=1;}
+      if((practice||ease)&&part.name==='external-oblique'){sx=1;sz=1;}
       if (kind==='jaw') y=-.007*pose.opening;
       if (kind==='lips'&&pose.round) { z=.006*blend;sx=1-.16*blend; }
       if (part.name==='folds') {
@@ -389,8 +415,8 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
   }
   function frameBody(mode){
     framing=mode;
-    const preset=mode==='practice-neck'?[.55,18,1.504]:mode==='practice-flank'?[.69,4,1.15]:mode==='practice-body'?[.22,2.12,1.29]:mode==='voice'?[-.32,2.4,1.355]:mode==='mouth'?[lessonStep||options.pair?-.98:.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:options.pair?[.46,3,1.26]:[.46,2.48,1.34];
-    [yaw,magnify,pickedTarget]=preset;panY=0;pitch=.055;
+    const preset=mode==='ease-throat'?[0,18,1.502]:mode==='practice-neck'?[.55,18,1.504]:['practice-flank','ease-flank'].includes(mode)?[.69,4,1.15]:['practice-body','ease-body'].includes(mode)?[.22,2.12,1.29]:mode==='voice'?[-.32,2.4,1.355]:mode==='mouth'?[lessonStep||options.pair?-.98:.98,5.9,1.535]:mode==='body'?[defaultYaw,1,.87]:options.pair?[.46,3,1.26]:[.46,2.48,1.34];
+    [yaw,magnify,pickedTarget]=preset;panY=0;pitch=mode==='ease-throat'?1.32:.055;
     setAppearance();updatePose();schedule();
   }
   function pick(event) {
@@ -414,7 +440,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
     choose(loc);
   }
   function syncCamera(){options.onCamera?.({yaw,pitch,magnify,panY,pickedTarget});}
-  function zoom(factor) { magnify=framing==='practice-neck'?bounded(magnify*factor,6,40):bounded(magnify*factor,.78,8);syncCamera();schedule(); }
+  function zoom(factor) { magnify=['practice-neck','ease-throat'].includes(framing)?bounded(magnify*factor,6,40):bounded(magnify*factor,.78,8);syncCamera();schedule(); }
   const pointers=new Map();
   let gesture=null;
   canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -437,7 +463,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
       if (Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)>4) gesture.moved=true;
       if (!gesture.moved) return;
       if (gesture.pan) panY=bounded(panY+dy*bodyHeight/(height*magnify),-.85,.85);
-      else { yaw-=dx*.009; pitch=bounded(pitch+dy*.006,-.55,.78); }
+      else { yaw-=dx*.009; pitch=bounded(pitch+dy*.006,-.55,framing==='ease-throat'?1.5:.78); }
       syncCamera();
     }
     schedule();
@@ -474,6 +500,7 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
       item.name=name; item.userData.kind=kind; item.userData.location=categoryToRegion[kind] || categoryToRegion[region];
       if(options.pair){
         const move=bindPracticeDeformation(name,geometry);if(move)muscleMotions.push(move);
+        const tense=bindOuterTension(name,geometry);if(tense)outerMotions.push(tense);
         muscleInset.add(item);
       }
       item.userData.effortAnchor=anchor || (Object.hasOwn(cueRegions,name)?name:null);
@@ -548,6 +575,12 @@ export function createViewer(container, onSelect, onReady, onCue, options={}) {
     setPairCues(cues){pairCues=cues;lastAppearance='';setAppearance();},
     setLessonStep(step){lessonStep=step;setAppearance();schedule();},
     setOpenCue:effortOverlay.setOpen,
+    setEasePose(p,t,load,breath){
+      easeLoad=load;easeBreath=breath;
+      const changed=phase!==p||progress!==t;
+      setVoice(undefined,undefined,p,t);
+      if(!changed)updatePose();
+    },
     setPracticePose(p,t,rise){
       const changed=phase!==p||progress!==t;
       practiceRise=rise;

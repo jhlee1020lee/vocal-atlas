@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./voice-map.css">
   <link rel="stylesheet" href="./viewer.css?v=first-lesson">
   <link rel="stylesheet" href="./lesson.css">
-  <link rel="stylesheet" href="./pitch-compare.css?v=muscle">
+  <link rel="stylesheet" href="./pitch-compare.css?v=ease">
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
@@ -40,10 +40,19 @@
   <section id="pitch-compare" aria-label="같은 발음으로 두 음 비교" hidden>
     <div class="compare-heading"><h2 id="compare-title"></h2><label>발음 <select id="compare-vowel" aria-label="두 음에 공통으로 쓸 발음"></select></label></div>
     <div class="compare-toolbar">
-      <div class="views" role="group" aria-label="비교할 부위"><button data-area="practice" aria-pressed="true">높은 음 따라 하기</button><button data-area="voice" aria-pressed="false">성대 진동</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">호흡 보기</button></div>
+      <div class="views" role="group" aria-label="비교할 부위"><button data-area="practice" aria-pressed="true">높은 음 따라 하기</button><button data-area="ease" aria-pressed="false">같은 음에서 목 조임 비교</button><button data-area="voice" aria-pressed="false">성대 진동</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">호흡 보기</button></div>
       <div class="views" role="group" aria-label="비교할 호흡 단계"><button data-pair-phase="inhale" aria-pressed="false">들숨</button><button data-pair-phase="sound" aria-pressed="true">발성</button></div>
     </div>
     <p id="compare-error" role="status" hidden></p>
+    <section class="ease-controls" aria-label="같은 음의 두 발성">
+      <div class="ease-target"><label for="ease-note">두 몸이 낼 음</label><select id="ease-note"></select><button id="ease-hear" aria-pressed="false">기준음 듣기</button></div>
+      <p class="ease-instruction">왼쪽은 눈으로만 보세요. 오른쪽처럼 편한 크기로 ‘아’를 1~2초 내며, 첫소리에 이를 악물거나 목으로 밀게 되는지 느껴 보세요.</p>
+      <div class="ease-focus" role="group" aria-label="비교할 위치"><button data-ease-focus="body">상체</button><button data-ease-focus="throat">목 안 확대</button><button data-ease-focus="flank">옆구리 확대</button></div>
+      <p id="ease-guide"></p>
+      <div class="ease-playback"><button id="ease-play" aria-pressed="false">비교 재생</button><input type="range" id="ease-time" min="0" max="6" step=".01" value="3" aria-label="두 모형의 공통 시점"><span id="ease-phase"></span>
+        <div role="group" aria-label="바로 볼 시점"><button data-ease-step=".85">들숨</button><button data-ease-step="1.85">첫소리</button><button data-ease-step="3.2">음 유지</button><button data-ease-step="5.7">소리 놓기</button></div>
+      </div>
+    </section>
     <section class="practice-controls" aria-label="높은 음 연습">
       <div class="practice-steps" role="group" aria-label="연습 단계"><button data-practice-step="0">숨 준비</button><button data-practice-step="1">낮게 시작</button><button data-practice-step="2">음 올리기</button><button data-practice-step="3">유지</button></div>
       <div class="practice-prompt" aria-live="polite"><strong id="practice-step"></strong><p id="practice-cue"></p></div>
@@ -53,6 +62,13 @@
     </section>
     <div class="compare-playback"><button id="compare-play" aria-pressed="false">동작 재생</button><label>동작 위치 <input type="range" id="compare-time" aria-label="두 모형의 공통 동작 위치" min="0" max="1" step=".005" value=".35"></label><button id="compare-reset">시점 초기화</button></div>
     <div class="compare-pair" id="compare-pair"></div>
+    <section class="ease-feel" aria-label="내 몸에서 확인하기"><h3>내 몸에서는 어떤가요?</h3>
+      <p><b>목과 턱</b> 소리를 시작할 때 턱 밑이 뻣뻣해지거나, 끝까지 목으로 밀어야 하나요? 소리를 놓자마자 힘이 확 풀리는지도 느껴 보세요.</p>
+      <p><b>옆구리</b> 아랫갈비 양옆에 손을 가볍게 얹으세요. 첫소리에 손 아래가 갑자기 굳거나 확 좁아지나요? 숨을 쓰며 서서히 돌아오는 감각과 비교해 보세요.</p>
+      <div class="ease-choices" role="group" aria-label="느낀 감각 고르기"><button data-sensation="neck" aria-pressed="false">목이 조여요</button><button data-sensation="flank" aria-pressed="false">옆구리가 확 굳어요</button><button data-sensation="easy" aria-pressed="false">편하게 이어져요</button><button data-sensation="unsure" aria-pressed="false">잘 모르겠어요</button></div>
+      <p id="ease-response" role="status"></p>
+      <details><summary>모형과 내 몸을 비교할 때</summary><p>확대창은 성대 위의 분홍빛 주름이 안으로 모이는 한 가지 예를 그린 3D 모식도예요. 밝은색 성대는 양쪽에서 같은 속도로 진동해요. 건강한 발성에서도 위쪽 주름 사이가 좁아질 수 있어요. 옆구리의 움직임만으로 목 안이 얼마나 조였는지 알 수는 없어요.</p><p>아프면 소리를 멈추세요. 쉰 목소리나 통증이 반복되면 이비인후과에서 상담받으세요.</p></details>
+    </section>
     <p class="practice-anatomy-note">음높이를 바꾸면 목 안 근육이 저절로 성대의 길이와 장력을 조절해요. 목 바깥은 편하게 두세요. 모형은 움직임을 알아보기 쉽게 키웠어요. 옆구리가 움직이는 폭과 느껴지는 힘은 사람마다 달라요.</p>
     <details class="compare-reading"><summary>그림 읽는 법</summary><p id="compare-help"></p><p>동그란 확대창은 목 안을 위에서 본 모습이에요. 성대가 한 번 여닫힐 때마다 아래 그래프에 봉우리 하나를 그렸어요. 두 그래프는 같은 시간을 나타내고, 확대창은 실제 진동을 <span id="compare-speed">1/300</span> 속도로 보여 줘요.</p><p>손 그림은 옆구리에 가볍게 손을 얹어 숨을 느껴 볼 자리예요. 화살표는 옆구리가 움직이는 방향이에요. 성대 길이와 몸의 움직임은 원리를 보여 주기 위해 단순화했어요.</p></details>
   </section>
@@ -100,6 +116,6 @@
 <footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
 <dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
 <noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="./voice-map.js?v=flank" type="module"></script>
+<script src="./voice-map.js?v=ease" type="module"></script>
 </body>
 </html>

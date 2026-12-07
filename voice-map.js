@@ -1,12 +1,12 @@
 import {vowels, regions, sources, tractDiagram} from './guide.js';
 import {icon} from './icons.js';
 import {enableAudio, silence, sound} from './sound.js?v=muscle';
-import {getVoiceCues, voiceSources} from './voice-cues.js?v=muscle';
+import {getVoiceCues, voiceSources} from './voice-cues.js?v=ease';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
-import {createPitchComparison,pitchBand} from './pitch-compare.js?v=flank';
+import {createPitchComparison,pitchBand} from './pitch-compare.js?v=ease';
 
 const $=id=>document.getElementById(id);
 const buttons=selector=>Array.from(document.querySelectorAll(selector));
@@ -23,6 +23,7 @@ try {
   if (s&&validNote(s.low)&&validNote(s.high)&&s.low<s.high&&validNote(s.note)&&typeof s.text==='string'&&readSyllable(s.text)) {
     Object.assign(state,{low:s.low,high:s.high,note:s.note,text:s.text.trim().normalize('NFC'),personal:s.personal===true});
     if(Array.isArray(s.pair)&&s.pair.length===2&&s.pair.every(validNote)&&s.pair[0]<s.pair[1])state.pair=s.pair;
+    if(validNote(s.easeNote))state.easeNote=s.easeNote;
   }
 } catch {}
 function save(){
@@ -381,13 +382,13 @@ for(const s of links){if(used.has(s.url))continue;used.add(s.url);const li=docum
 $('source-open').onclick=()=>$('sources').showModal();
 $('close').onclick=()=>$('sources').close();
 detail(region);render();enterLesson('prepare',false);
-if(location.hash==='#compare'||new URLSearchParams(location.search).get('mode')==='practice')switchMode('compare');
+if(location.hash==='#compare'||['practice','ease'].includes(new URLSearchParams(location.search).get('mode')))switchMode('compare');
 else ensurePrimaryViewer();
 async function ensurePrimaryViewer(){
   if(primaryRequested)return;
   primaryRequested=true;
   try{
-    const {createViewer}=await import('./viewer.js?v=muscle');
+    const {createViewer}=await import('./viewer.js?v=ease');
     viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
       viewport.dataset.ready='true';
       if($('atlas').dataset.mode!=='compare')paintClock(true);

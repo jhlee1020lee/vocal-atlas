@@ -91,6 +91,39 @@
   .fold-lens span {font-size:9px}
 }
 .pitch-card {container-type:inline-size}
+.ease-controls,.ease-feel,.ease-name {display:none}
+#pitch-compare[data-area=ease]:not(.invalid) :is(.ease-controls,.ease-feel,.ease-name,.practice-card-action) {display:block}
+#pitch-compare[data-area=ease] :is(.compare-heading label,.compare-reading,.compare-playback,.compare-toolbar>div:nth-child(2),.pitch-card header label,.pitch-card header select,.pair-hear) {display:none}
+.ease-controls {margin:10px 0}
+.ease-target,.ease-focus,.ease-playback,.ease-playback>div,.ease-choices {display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.ease-target label {font-size:14px;font-weight:650}
+.ease-target select,.ease-controls button,.ease-feel button {min-height:32px;border:1px solid #455d52;border-radius:6px;padding:3px 10px;font-size:13px}
+.ease-target select {padding-right:24px;background-color:#1a2822}
+.ease-instruction {max-width:68ch;margin:8px 0;color:#e4eee8;font-size:15px}
+#ease-guide {margin:5px 0 7px;color:#cbdbd0;font-size:13px}
+.ease-controls button[aria-pressed=true],.ease-feel button[aria-pressed=true]{background:#304a3d;color:#d1ffe3;border-color:#84aa95}
+#ease-play {background:#abe9cd;color:#132c21;border-color:#abe9cd;font-weight:680}
+.ease-playback input {width:clamp(65px,14vw,200px);accent-color:#abe9cd}
+#ease-phase {font-size:12px;min-width:4em;color:#c3d2c8}
+.ease-playback>div button {border:0;border-bottom:2px solid #42554c;border-radius:0}
+.ease-name {font-size:clamp(16px,2vw,22px);color:#f5eee7;letter-spacing:-.04em}
+#pitch-compare[data-area=ease] .pitch-card {container-type:normal;align-self:stretch;display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0}
+#pitch-compare[data-area=ease] .pitch-card:nth-child(2) .ease-name {color:#c3f6d7}
+.ease-feel {margin:15px 0 4px;max-width:78ch}
+.ease-feel h3 {font-size:19px;margin:0 0 6px}
+.ease-feel p {font-size:14px;line-height:1.55;margin:5px 0}
+.ease-feel b {color:#bbecd1;margin-right:5px}
+.ease-choices {margin:9px 0}
+#ease-response:not(:empty){padding:7px 11px;border-left:2px solid #99debb;background:#213028}
+.ease-feel details {margin:10px 0;color:#c2d1c8}
+.atlas-surface[data-frame^=ease-] .atlas-floor {display:none}
+@media(max-width:600px){
+  .ease-controls button,.ease-target select,.ease-feel button{min-height:28px;font-size:12px;padding-inline:7px}
+  .ease-target select{padding-right:20px}
+  .ease-instruction,.ease-feel p {font-size:13px}
+  .ease-playback,.ease-playback>div,.ease-choices {gap:4px}
+  .ease-name{font-size:15px}
+}
 .practice-controls,.practice-card-action,.practice-anatomy-note {display:none}
 #pitch-compare[data-area=practice]:not(.invalid) :is(.practice-controls,.practice-card-action,.practice-anatomy-note) {display:block}
 #pitch-compare[data-area=practice] :is(.compare-reading,.compare-playback,.compare-toolbar>div:nth-child(2)) {display:none}

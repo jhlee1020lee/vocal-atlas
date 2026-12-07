@@ -80,6 +80,8 @@ export function getVoiceCues(vowel, band, phase) {
 }
 
 export const voiceSources = [
+  { label: '존스홉킨스의 목 조임과 음성 피로 설명', url: 'https://www.hopkinsmedicine.org/health/conditions-and-diseases/muscle-tension-dysphonia' },
+  { label: '건강한 가수에서 관찰한 성대 위쪽의 움직임', url: 'https://pubmed.ncbi.nlm.nih.gov/23877891/' },
   { label: '영국 프림리 헬스의 편한 음높이와 턱 이완 연습', url: 'https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/deconstriction-releasing-tension-throat-and-voice' },
   { label: '뉴사우스웨일스대 음성학 강의와 성대 진동 시연', url: 'https://newt.phys.unsw.edu.au/jw/voice.html' },
   { label: '미국 음성재단의 성대 진동과 음높이 해설', url: 'https://voicefoundation.org/health-science/voice-disorders/anatomy-physiology-of-voice-production/understanding-voice-production/' },
