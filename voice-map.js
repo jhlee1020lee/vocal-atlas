@@ -6,7 +6,7 @@ import {effortCues} from './effort-cues.js?v=first-lesson';
 import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
-import {createPitchComparison,pitchBand} from './pitch-compare.js?v=muscle';
+import {createPitchComparison,pitchBand} from './pitch-compare.js?v=flank';
 
 const $=id=>document.getElementById(id);
 const buttons=selector=>Array.from(document.querySelectorAll(selector));

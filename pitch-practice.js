@@ -20,7 +20,7 @@ export function createPitchPractice({selection,apply,frame,cardAction,closer,bef
     get('practice-observe').textContent={
       body:'목 안은 확대창에서, 아랫갈비와 옆구리는 몸에서 보세요.',
       neck:'오른쪽에서 음을 올릴 때 살구색 근육(윤상갑상근)이 짧아지고 푸른 연골(갑상연골)이 기우는 모습을 보세요.',
-      flank:'살구색은 옆구리의 겉빗근이에요. 들숨에 아랫갈비와 함께 넓어졌다가 소리를 이어 갈 때 서서히 돌아와요.'
+      flank:'살구색은 옆구리 근육인 외복사근이에요. 들숨에 아랫갈비와 함께 넓어졌다가 소리를 이어 갈 때 서서히 돌아와요.'
     }[focus];
     frame('practice-'+focus);
   }
@@ -48,12 +48,12 @@ export function createPitchPractice({selection,apply,frame,cardAction,closer,bef
       const left=p.step===0?'조용히 들숨':name(pair[0])+' 그대로';
       const right=[left,name(pair[0])+'에서 시작',name(pair[0])+' → '+name(pair[1]),name(pair[1])+' 잠깐 유지'][p.step];
       cardAction(left,right);
+      get('practice-closer').disabled=interval<=2;
+      get('practice-closer').textContent=interval>2?'높은 음을 '+name(pair[0]+2)+'로 낮추기':'두 음이 가까워요';
       for(const b of document.querySelectorAll('[data-practice-step]'))b.setAttribute('aria-pressed',String(Number(b.dataset.practiceStep)===p.step));
     }
     bar.value=String(time);bar.setAttribute('aria-valuetext',actions[p.step][0]+' '+time.toFixed(1)+'초');
     get('practice-clock').textContent=time.toFixed(1)+'초';
-    get('practice-closer').disabled=interval<=2;
-    get('practice-closer').textContent=interval>2?'높은 음을 '+name(pair[0]+2)+'로 낮추기':'두 음이 가까워요';
     const onset=p.phase==='inhale'?0:.12*clamp((time-inhaleEnd)/.4);
     apply(p.phase,p.t,onset,onset+p.slide*.88*Math.tanh(interval/7));
     if(raf&&withSound&&!tone&&p.phase==='sound'&&duration-time>.12){

@@ -1,7 +1,7 @@
 import {vowels} from './guide.js';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {enableAudio,silence,sound} from './sound.js?v=muscle';
-import {createPitchPractice} from './pitch-practice.js';
+import {createPitchPractice} from './pitch-practice.js?v=flank';
 import {createTrace} from './pair-illustrations.js';
 
 export function pitchBand(note,low,high){
