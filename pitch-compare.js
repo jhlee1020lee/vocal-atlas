@@ -1,6 +1,7 @@
 import {vowels} from './guide.js';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {enableAudio,silence,sound} from './sound.js';
+import {createTrace} from './pair-illustrations.js';
 
 export function pitchBand(note,low,high){
   if(low>=high||note<low||note>high)return 'outside';
@@ -16,7 +17,7 @@ const notesAbout={
 function bodyCues(vowel,band,phase,area,freq){
   const cues=effortCues(vowel.id,band,phase);
   const get=key=>cues.find(c=>c.anchor===key);
-  if(phase==='inhale')return area==='voice'?[get('folds'),get('shoulder')]:
+  if(phase==='inhale')return area==='voice'?[get('folds'),get('shoulder'),get('ribs')]:
     area==='mouth'?[get('jaw'),get('folds')]:[get('ribs'),get('shoulder')];
   const breath={...get('abdomen'),kind:'engage',action:band==='high'?'숨을 밀지 말고 잇기':band==='low'?'첫숨 조금씩 보내기':'날숨 고르게 보내기',
     detail:band==='high'?'높은 음을 시작할 때 배가 갑자기 굳거나 바람이 훅 빠지면 음량을 줄여 보세요. 옆구리에 손을 얹고 날숨이 서서히 이어지는지 느껴 보세요.':get('abdomen').detail};
@@ -39,7 +40,7 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
   const region=$('pitch-compare'),views=[],sides=['lower','higher'],card=[];
   let active=false,area='voice',phase='sound',progress=.35,raf=0,lastTick=null,opened=null;
-  let viewerPromise,pair=[],rangeKey='',audioTimer=0;
+  let viewerPromise,pair=[],rangeKey='',audioTimer=0,previewPending=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   for(const [i,id] of sides.entries()){
     const label=i?'높은 음':'낮은 음';
@@ -47,7 +48,7 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     el.innerHTML=`<header><label for="pair-${id}">${label}</label><select id="pair-${id}"></select><button class="pair-hear" aria-label="${label} 예시 듣기" aria-pressed="false">듣기</button><small class="pair-meta"></small></header><div class="pair-stage" tabindex="0" aria-label="${label} 3D 모형. 좌우 방향키로 두 모형을 함께 돌릴 수 있어요."></div><div class="pair-fold"></div><p id="pair-detail-${id}" class="pair-detail" hidden></p>`;
     $('compare-pair').append(el);
     const find=sel=>el.querySelector(sel);
-    card.push({el,select:find('select'),hear:find('button'),meta:find('small'),stage:find('.pair-stage'),fold:find('.pair-fold'),detail:find('.pair-detail'),cues:[]});
+    card.push({el,select:find('select'),hear:find('button'),meta:find('small'),stage:find('.pair-stage'),trace:createTrace(find('.pair-fold')),detail:find('.pair-detail'),cues:[]});
     card[i].select.onchange=e=>{
       pair[i]=Number(e.target.value);state.pair=[...pair];save();stop();quiet();refresh();
     };
@@ -77,10 +78,11 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     if(lastTick!==null)setTime(Math.min(1,progress+(now-lastTick)/(phase==='inhale'?2000:4000)));
     lastTick=now;if(progress>=1){stop();return;}raf=requestAnimationFrame(tick);
   }
-  $('compare-play').onclick=()=>{
-    if(raf){stop();return;}if(progress>=.995)setTime(0);
+  function play(){
+    if(progress>=.995)setTime(0);
     press($('compare-play'),true);$('compare-play').textContent='멈춤';raf=requestAnimationFrame(tick);
-  };
+  }
+  $('compare-play').onclick=()=>{previewPending=false;if(raf)stop();else play();};
   $('compare-time').oninput=e=>{stop();setTime(Number(e.target.value));};
   $('compare-reset').onclick=frameBoth;
   function details(key){
@@ -98,10 +100,16 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
     stop();phase=b.dataset.pairPhase;progress=phase==='inhale'?.78:.35;opened=null;refresh();setTime(progress);
   });
   function ensureViewers(){
-    if(!viewerPromise)viewerPromise=import('./viewer.js?v=pitch-pair').then(({createViewer})=>{
+    if(!viewerPromise)viewerPromise=import('./viewer.js?v=body-lens').then(({createViewer})=>{
       card.forEach((c,i)=>{
-        views[i]=createViewer(c.stage,null,()=>{c.stage.dataset.ready='true';},key=>details(opened===key?null:key),{
-          pair:sides[i],detailId:c.detail.id,foldHost:c.fold,onCamera:pose=>views[1-i]?.setCamera(pose)
+        views[i]=createViewer(c.stage,null,()=>{
+          c.stage.dataset.ready='true';
+          if(previewPending&&card.every(item=>item.stage.dataset.ready==='true')){
+            previewPending=false;
+            if(active&&!reduced.matches&&!document.hidden&&readSelection().valid&&!raf){setTime(0);play();}
+          }
+        },key=>details(opened===key?null:key),{
+          pair:sides[i],detailId:c.detail.id,onCamera:pose=>views[1-i]?.setCamera(pose)
         });
       });
       frameBoth();if(active)refresh();
@@ -129,25 +137,32 @@ export function createPitchComparison({state,readSelection,noteName,solfege,hz,c
       pair=[...state.pair];
     }else{
       const n=Math.max(low,Math.min(high,state.note));
-      pair=n<=(low+high)/2?[n,Math.min(high,n+7)]:[Math.max(low,n-7),n];
+      pair=n<=(low+high)/2?[n,Math.min(high,n+12)]:[Math.max(low,n-12),n];
     }
     region.dataset.area=area;region.dataset.phase=phase;
     $('compare-help').textContent=phase==='sound'?notesAbout[area]:'두 음을 준비할 때 모두 조용히 숨을 들이쉬세요. 소리를 시작하기 전에는 성대 사이가 열려 있어요.';
     region.querySelectorAll('[data-area]').forEach(b=>press(b,b.dataset.area===area));
     region.querySelectorAll('[data-pair-phase]').forEach(b=>press(b,b.dataset.pairPhase===phase));
+    const windowMs=Math.max(1,Math.round(Math.min(3/hz(pair[0]),9/hz(pair[1]))*1000));
+    const span=Math.tanh((pair[1]-pair[0])/14);
+    const slowing=Math.max(300,Math.ceil(hz(pair[1])/100)*50);
+    $('compare-speed').textContent='1/'+slowing;
     card.forEach((c,i)=>{
       const n=pair[i],freq=hz(n),band=pitchBand(n,low,high);
       c.select.value=String(n);
       for(const opt of c.select.options)opt.disabled=i?Number(opt.value)<=pair[0]:Number(opt.value)>=pair[1];
       c.meta.textContent=freq.toFixed(1)+' Hz / '+(state.personal?'내':'예시')+' 음역 '+{low:'낮은 쪽',mid:'가운데',high:'높은 쪽'}[band];
       c.cues=bodyCues(vowel,band,phase,area,freq);
-      views[i]?.setVoiceContext({vowel:vowel.id,band,phase,progress,noteLabel:noteName(n),pitchHz:freq});
+      c.trace(phase,freq,windowMs);
+      views[i]?.setVoiceContext({vowel:vowel.id,band,phase,progress,noteLabel:noteName(n),pitchHz:freq,stretch:i?span:-span,slowing});
       views[i]?.setPairCues(c.cues);
     });
     details(opened);setTime(progress);
   }
   function open(){active=true;region.hidden=false;refresh();ensureViewers();}
   function leave(){if(active){stop();quiet();}active=false;region.hidden=true;}
+  region.addEventListener('pointerdown',()=>{previewPending=false;},{capture:true});
+  region.addEventListener('keydown',()=>{previewPending=false;},{capture:true});
   document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){stop();quiet();}});
   reduced.addEventListener('change',()=>{if(reduced.matches)stop();});
   return {open,leave,refresh,interrupt(){stop();quiet();}};

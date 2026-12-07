@@ -1,5 +1,6 @@
 import {Vector3} from './vendor/three.module.min.js';
 import {ribWidth,ribLift,diaphragmDrop} from './breath-motion.js';
+import {createFoldLens} from './pair-illustrations.js';
 
 // Positions use the viewer's normalized 1.74 m anatomy space.
 const landmarks={
@@ -12,7 +13,7 @@ const preferredLeft=new Set(['tongue','lips','folds','diaphragm']);
 const svgNS='http://www.w3.org/2000/svg';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const oral=new Set(['jaw','tongue','lips']);
-export function createEffortOverlay(container,svg,onSelect,detailId='effort-insight') {
+export function createEffortOverlay(container,svg,onSelect,detailId='effort-insight',pairSide) {
   const marks=new Map();
   const vector=new Vector3();
   let openAnchor=null;
@@ -31,7 +32,18 @@ export function createEffortOverlay(container,svg,onSelect,detailId='effort-insi
     button.append(head,action);container.append(button);
     button.setAttribute('aria-controls',detailId);
     button.onclick=()=>onSelect(key);
-    return {line,ring,dot,button,place,type,action};
+    const drawLens=key==='folds'&&pairSide?createFoldLens(button,pairSide):null;
+    if(pairSide&&!drawLens){
+      const short=document.createElement('span');short.className='cue-short';short.setAttribute('aria-hidden','true');
+      short.textContent={neck:'목 힘 풀기',shoulder:'어깨 힘 풀기',ribs:'옆구리 넓어짐',abdomen:'옆구리 서서히 좁아짐'}[key]||'';
+      if(key==='neck'||key==='shoulder'){
+        const lock=document.createElementNS(svgNS,'svg');lock.setAttribute('viewBox','0 0 20 20');
+        lock.innerHTML='<path d="M8 9V6a4 4 0 0 1 8 0M5 9h9v8H5z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>';
+        short.prepend(lock);
+      }
+      button.append(short);
+    }
+    return {line,ring,dot,button,place,type,action,drawLens};
   }
   function setOpen(anchor){
     openAnchor=anchor;
@@ -55,7 +67,7 @@ export function createEffortOverlay(container,svg,onSelect,detailId='effort-insi
       mark.button.setAttribute('aria-expanded',String(openAnchor===cue.anchor));
     }
   }
-  function draw(camera,width,height,breath,blend,pose){
+  function draw(camera,width,height,breath,blend,pose,lensPose){
     if(container.hidden)return;
     const columns=[[],[]];
     const compact=width<285&&container.parentElement.hasAttribute('data-pair');
@@ -73,6 +85,19 @@ export function createEffortOverlay(container,svg,onSelect,detailId='effort-insi
       const outside=x<0||x>width||y<0||y>height;
       for(const e of [m.button,m.dot,m.ring,m.line])e.style.visibility=outside?'hidden':'visible';
       if(outside)continue;
+      if(pairSide&&container.parentElement.dataset.frame==='voice'){
+        const lens=Boolean(m.drawLens);
+        if(lens)m.drawLens(lensPose.phase,lensPose.gap,lensPose.stretch);
+        const w=m.button.offsetWidth,h=m.button.offsetHeight;
+        const pad=width<240?4:12;
+        const left=lens?pad:width-w-pad;
+        const top=lens?pad:clamp(y+(key==='abdomen'||key==='ribs'?12:width<285?6:-h-8),4,height-h-6);
+        const guideX=lens?left+w*.75:left+4,guideY=lens?top+h*.57:top+h*.58;
+        m.button.style.left=left+'px';m.button.style.top=top+'px';
+        m.line.setAttribute('points',x+','+y+' '+guideX+','+guideY);
+        for(const circle of [m.ring,m.dot]){circle.setAttribute('cx',x);circle.setAttribute('cy',y);}
+        continue;
+      }
       if(compact){
         const centerLabel=marks.size===3&&key==='neck';
         const lowLabel=key==='abdomen'||(key==='ribs'&&marks.has('shoulder'))||

@@ -1,12 +1,12 @@
 import {vowels, regions, sources, tractDiagram} from './guide.js';
 import {icon} from './icons.js';
 import {enableAudio, silence, sound} from './sound.js';
-import {getVoiceCues, voiceSources} from './voice-cues.js';
+import {getVoiceCues, voiceSources} from './voice-cues.js?v=body-lens';
 import {effortCues} from './effort-cues.js?v=first-lesson';
 import {lessonCopy} from './lesson.js';
 import {sensation} from './sensation.js';
 import {readSyllable} from './korean-syllable.js';
-import {createPitchComparison,pitchBand} from './pitch-compare.js';
+import {createPitchComparison,pitchBand} from './pitch-compare.js?v=body-lens';
 
 const $=id=>document.getElementById(id);
 const buttons=selector=>Array.from(document.querySelectorAll(selector));
@@ -385,7 +385,7 @@ async function ensurePrimaryViewer(){
   if(primaryRequested)return;
   primaryRequested=true;
   try{
-    const {createViewer}=await import('./viewer.js?v=pitch-pair');
+    const {createViewer}=await import('./viewer.js?v=body-lens');
     viewer=createViewer(viewport,id=>showDetail(id,false,true),()=>{
       viewport.dataset.ready='true';
       if($('atlas').dataset.mode!=='compare')paintClock(true);

@@ -80,6 +80,8 @@ export function getVoiceCues(vowel, band, phase) {
 }
 
 export const voiceSources = [
+  { label: '뉴사우스웨일스대 음성학 강의와 성대 진동 시연', url: 'https://newt.phys.unsw.edu.au/jw/voice.html' },
+  { label: '미국 음성재단의 성대 진동과 음높이 해설', url: 'https://voicefoundation.org/health-science/voice-disorders/anatomy-physiology-of-voice-production/understanding-voice-production/' },
   { label: '들숨과 발성 때 성대의 움직임', url: 'https://www.nidcd.nih.gov/health/taking-care-your-voice' },
   { label: '성악가의 횡격막과 갈비뼈를 촬영한 MRI 연구', url: 'https://pubmed.ncbi.nlm.nih.gov/33382744/' },
   { label: '음높이에 따른 후두 연골의 움직임', url: 'https://pubmed.ncbi.nlm.nih.gov/27882556/' },

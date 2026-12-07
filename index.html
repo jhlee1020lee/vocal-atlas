@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./voice-map.css">
   <link rel="stylesheet" href="./viewer.css?v=first-lesson">
   <link rel="stylesheet" href="./lesson.css">
-  <link rel="stylesheet" href="./pitch-compare.css">
+  <link rel="stylesheet" href="./pitch-compare.css?v=body-lens">
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
@@ -43,11 +43,10 @@
       <div class="views" role="group" aria-label="비교할 부위"><button data-area="voice" aria-pressed="true">발성 한눈에</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">배와 옆구리</button></div>
       <div class="views" role="group" aria-label="비교할 호흡 단계"><button data-pair-phase="inhale" aria-pressed="false">들숨</button><button data-pair-phase="sound" aria-pressed="true">발성</button></div>
     </div>
-    <p id="compare-help"></p>
     <p id="compare-error" role="status" hidden></p>
-    <div class="compare-pair" id="compare-pair"></div>
     <div class="compare-playback"><button id="compare-play" aria-pressed="false">동작 재생</button><label>동작 위치 <input type="range" id="compare-time" aria-label="두 모형의 공통 동작 위치" min="0" max="1" step=".005" value=".35"></label><button id="compare-reset">시점 초기화</button></div>
-    <p class="compare-foot">한쪽 몸을 돌리거나 확대하면 다른 쪽도 함께 움직여요. 몸 위의 표시를 누르면 두 음의 연습 방법을 읽을 수 있어요.</p>
+    <div class="compare-pair" id="compare-pair"></div>
+    <details class="compare-reading"><summary>그림 읽는 법</summary><p id="compare-help"></p><p>동그란 확대창은 목 안을 위에서 본 모습이에요. 성대가 한 번 여닫힐 때마다 아래 그래프에 봉우리 하나를 그렸어요. 두 그래프는 같은 시간을 나타내고, 확대창은 실제 진동을 <span id="compare-speed">1/300</span> 속도로 보여 줘요.</p><p>손 그림은 옆구리에 가볍게 손을 얹어 숨을 느껴 볼 자리예요. 화살표는 옆구리가 움직이는 방향이에요. 성대 길이와 몸의 움직임은 원리를 보여 주기 위해 단순화했어요.</p></details>
   </section>
   <div class="desk">
     <section id="lesson-panel" class="lesson-panel" aria-label="단계별 발성 연습">
@@ -93,6 +92,6 @@
 <footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
 <dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
 <noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="./voice-map.js?v=pitch-pair" type="module"></script>
+<script src="./voice-map.js?v=body-lens" type="module"></script>
 </body>
 </html>

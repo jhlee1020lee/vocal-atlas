@@ -25,9 +25,9 @@ const cap=[[-.121,1.238,.03],[-.10,1.269,.03],[-.06,1.285,.03],[0,1.273,.03],[.0
 function element(tag,css,parent){
   const el=document.createElementNS(NS,tag);el.setAttribute('class',css);parent.append(el);return el;
 }
-export function foldGap(phase,t,frequency){
+export function foldGap(phase,t,frequency,slowBy=300){
   if(phase==='inhale')return 1;
-  if(phase==='sound')return .3*(1-Math.cos(2*Math.PI*(4*t)*frequency/300));
+  if(phase==='sound')return .3*(1-Math.cos(2*Math.PI*(4*t)*frequency/slowBy));
   return .5;
 }
 export function createFoldInset(container){
