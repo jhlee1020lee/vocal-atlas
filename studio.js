@@ -1,8 +1,9 @@
 import {vowels} from './guide.js';
 import {readSyllable} from './korean-syllable.js';
 import {icon} from './studio-icons.js';
-import {createBody,createFolds,defaultPose} from './studio-body.js?v=relax1';
-import {createLesson} from './studio-learn.js?v=relax1';
+import {createBody,createFolds,defaultPose} from './studio-body.js?v=sing1';
+import {createLesson} from './studio-learn.js?v=sing1';
+import {createVoiceRoom} from './voice-room.js?v=sing1';
 import {createMouth} from './studio-mouth.js?v=relax1';
 import {createVoice} from './studio-sound.js?v=lift1';
 import {createPitchMonitor} from './studio-pitch.js?v=learn1';
@@ -41,7 +42,7 @@ function normalize(){
 normalize();
 function save(){try{localStorage.setItem(stored,JSON.stringify(state));}catch{}}
 let mode=['practice','ease','solo','learn'].includes(params.get('mode'))?params.get('mode'):location.hash==='#compare'?'practice':'learn';
-let lesson;
+let lesson,room;
 let focus='body',camera=defaultPose(focus),selected='upper',method='direct',vowel;
 let speed=1,repeat=false,audible=true,inside=true,flow=true,labels=true,hands=false;
 let time=2.82,playing=false,preview=true,raf=0,start=0,noticeTimer,listenTimer;
@@ -119,6 +120,7 @@ function draw(){
   const cue=document.querySelector('.mobile-cue');
   cue.hidden=!playing||!['body','whole'].includes(focus);
   set(cue.firstElementChild,heading);
+  set($('check-open').querySelector('span'),name(state[target()])+'  ‘'+vowel.ko+'’  내 목소리 비교');
   $('check-open').classList.toggle('after',finished);
   $('seek').value=String(time);
   const labelsForSteps=highOnly?['들숨','음~',vowel.ko+' 유지','힘 풀기']:steps;
@@ -362,6 +364,13 @@ function changeMode(next){
   chooseFocus('body');
   if(mode==='practice')previewMotion(0,2.82);
 }
+function openRoom(){
+  const choice=mode==='learn'?lesson.target():{note:state[target()],vowel};
+  skipIntro();
+  openDialog('voice-room');
+  room??=createVoiceRoom();
+  room.open(state,choice.note,choice.vowel);
+}
 function openDialog(id){
   if(mode==='learn')lesson.suspend();
   if(monitoring)toggleMonitor();
@@ -418,17 +427,22 @@ function setupDialogs(){
   document.addEventListener('keydown',event=>{
     if(monitoring&&event.key==='Escape')toggleMonitor();
   });
-  $('check-open').onclick=()=>{
+  $('check-open').onclick=$('room-open').onclick=openRoom;
+  let otherNote,otherVowel;
+  $('vr-other').onclick=()=>{
+    otherNote=Number($('vr-note').value);
+    otherVowel=vowels.find(item=>item.id===$('vr-vowel').value);
+    $('voice-room').close();
     openDialog('check-dialog');set($('feedback'),'');$('retry').hidden=true;$('comfort').hidden=true;
     all('[data-feel]').forEach(b=>press(b,false));
   };
   $('check-pair').onclick=()=>{
-    const note=state[target()];
+    const note=otherNote;
     $('check-dialog').close();
-    changeMode('learn');lesson.pair(note);
+    changeMode('learn');lesson.pair(note,otherVowel);
   };
   $('check-dialog').onclose=()=>{if(!playing)quiet();};
-  $('easy-listen').onclick=()=>synth({hz:hz(Number($('easy-pitch').value)),vowel});
+  $('easy-listen').onclick=()=>synth({hz:hz(Number($('easy-pitch').value)),vowel:otherVowel});
   $('review').onclick=()=>{pairTurn=highOnly?1:0;seek(2.08);};
   $('review-feel').onclick=()=>$('check-open').click();
   for(const button of all('[data-feel]'))button.onclick=()=>{
@@ -436,12 +450,12 @@ function setupDialogs(){
     quiet();
     $('comfort').hidden=feel!=='unsure';
     if(feel==='unsure'){
-      const note=state[target()];
+      const note=otherNote;
       const suggested=Math.min(note,Math.round(state.low+.35*(state.high-state.low)));
       optionsFor($('easy-pitch'),state.low,state.high,suggested);
     }
     all('[data-feel]').forEach(b=>press(b,button===b));
-    const lower=state[target()]>state.low;
+    const lower=otherNote>state.low;
     const feedback={
       neck:['소리를 멈추고 어금니를 살짝 떼세요. 편한 높이로 돌아와 작은 ‘음’에서 입을 열어 보세요.',lower?'반음 낮춰 허밍으로 시작':'이 음에서 작게 허밍하기'],
       side:['먼저 ‘스’ 하고 고르게 숨을 내쉬세요. 한 번 쉬고, 같은 느낌으로 모음을 짧게 이어 보세요.','옆구리를 보며 다시 하기'],
@@ -452,7 +466,8 @@ function setupDialogs(){
   };
   $('retry').onclick=()=>{
     $('check-dialog').close();
-    const note=state[target()];
+    const note=otherNote;
+    if(vowel!==otherVowel)state.text=otherVowel.ko;
     if(feel==='unsure'){
       const easy=Number($('easy-pitch').value);
       if(easy<note){
@@ -462,7 +477,7 @@ function setupDialogs(){
       }
       revealStage();play();return;
     }
-    if(feel==='neck'||feel==='side'){
+    if(feel==='neck'||feel==='side'||feel==='easy'){
       state.note=Math.max(state.low,note-(feel==='neck'?1:0));save();
       method=feel==='neck'?'hum':'direct';
       changeMode('solo');chooseFocus(feel==='side'?'flank':'body');
@@ -554,3 +569,4 @@ function skipIntro(){
 }
 document.addEventListener('pointerdown',skipIntro,{once:true,capture:true});
 document.addEventListener('keydown',skipIntro,{once:true,capture:true});
+if(params.get('sing')==='1')openRoom();

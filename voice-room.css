@@ -1,0 +1,176 @@
+/* Same note, two different onsets. */
+#room-open{border:1px solid #396860;background:#183337;border-radius:10px;color:#adf1e2;font-size:14px;gap:0;padding:8px 12px;white-space:nowrap}
+#room-open i,#room-open span{margin-right:5px}
+#room-open span{margin:0 0 0 3px}
+#room-open svg{width:17px}
+#check-open{justify-content:center;background:#1b3640;border-color:#356166;color:#aff4e5}
+body:has(#voice-room[open]){overflow:hidden}
+#voice-room{width:min(1140px,96vw);max-width:none;max-height:95svh;padding:0;color:#edf3ff;background:#131c30;overscroll-behavior:contain;--accent:#73e3cf}
+#voice-room::backdrop{background:#040814df;backdrop-filter:blur(9px)}
+#voice-room[data-example=tight]{--accent:#ff949a}
+.vr-top,#vr-pitch,.vr-bar,#vr-models,#vr-steps,#vr-steps>div,.vr-safe,#vr-options label{display:flex;align-items:center}
+.vr-top{display:grid;grid-template-columns:1fr auto 1fr;padding:12px 22px;background:#12192a;border-bottom:1px solid #2c3952}
+#room-title{font-size:19px;letter-spacing:-.04em}
+#vr-close{justify-self:end}
+#vr-pitch{gap:6px}
+#vr-pitch button,#vr-pitch select{background:#202e48;border-radius:9px;height:38px;min-width:38px;line-height:1;border:1px solid #384664;margin:0}
+#vr-pitch select{width:auto;padding:3px 9px;text-align:center;cursor:pointer;font-weight:620}
+#vr-pitch #vr-note{min-width:102px}
+#vr-pitch #vr-hear{color:var(--green)}
+#vr-pitch #vr-hear[aria-pressed=true]{background:#295462}
+#vr-pitch button svg{width:17px}
+.vr-grid{display:grid;grid-template-columns:1.32fr 1fr;min-height:clamp(535px,73svh,720px)}
+.vr-stage{display:flex;flex-direction:column;position:relative;isolation:isolate;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 48% 45%,#263f62,#121d34 60%,#0c1426)}
+.vr-bar{padding:16px 20px 3px;justify-content:space-between;z-index:1}
+#vr-models{border:1px solid #354564;border-radius:12px;padding:3px;background:#0e172bcc}
+#vr-models button{min-height:32px;padding:0 14px;font-size:14px;color:#aebdd5;border-radius:8px}
+#vr-models [aria-pressed=true]{color:var(--accent);background:#24344e}
+#vr-badge{color:#bac9e6;font-size:15px;font-weight:600}
+#vr-body{margin:0 12px;min-height:280px}
+#vr-body .body-mesh{mask-image:linear-gradient(black 79%,transparent)}
+#vr-body .vr-lens{width:26%;max-width:165px;position:absolute;top:21%;right:3%;text-align:center;font-size:15px;color:var(--accent);pointer-events:none}
+#vr-body .vr-jaw{top:7%;left:3%;right:auto;color:#f2c3cd;--accent:#f2b4c5;width:21%}
+#vr-body .vr-lens canvas{display:block;width:100%;border-radius:50%;aspect-ratio:1;height:auto;box-shadow:0 0 0 1px var(--accent),0 0 0 6px #698bbb13,0 14px 36px #090f2190;background:#15223b;margin-bottom:10px}
+#vr-body:not([data-ready]) .vr-lens{visibility:hidden}
+.vr-live{text-align:center;padding:8px 14px 28px;z-index:1}
+.vr-live span,.vr-live strong{display:block}
+#vr-kind{font-size:15px;color:var(--accent);font-weight:660}
+#vr-now{margin:4px 0;font-size:clamp(25px,2.2vw,32px);line-height:1.3;letter-spacing:-.045em}
+#voice-room:is([data-phase=sing],[data-phase=count],[data-phase=demo]) #vr-now{font-size:44px}
+#voice-room[data-phase=demo] #vr-kind{color:#c7b8ff}
+#vr-sense{font-size:16px;color:#c4d3eb}
+#vr-meter{position:absolute;top:72px;left:24px;right:24px;font-size:13px;text-align:center;color:#b6fff2;z-index:1}
+#vr-live-note{background:#0f1b32d9;padding:4px 9px;border-radius:6px}
+#vr-wave{display:block;height:18px;width:min(100%,225px);margin:5px auto 0;background:#121d34d9;border-radius:5px}
+#vr-meter{top:53px;pointer-events:none}
+.vr-controls{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:clamp(19px,2.4vw,38px);border-left:1px solid #2c3a54}
+#vr-steps{gap:9px}
+#vr-steps>div{flex:1;gap:7px;font-size:15px;border-radius:12px;background:#202e46;padding:11px;color:#cdd9f0;font-weight:610}
+#vr-steps b{width:24px;height:24px;border:1px solid #617390;border-radius:50%;display:grid;place-items:center;font-size:13px}
+#vr-steps .current{background:#2f3255;color:#e6ddff;box-shadow:inset 0 0 0 1px #716499}
+#vr-steps .current b{color:#17142b;background:var(--lav);border-color:var(--lav)}
+#vr-steps .past{color:#93efdf;background:#1b363d}
+#vr-text h3{font-size:clamp(21px,1.9vw,28px);letter-spacing:-.035em;line-height:1.35}
+#vr-guide{margin:9px 0 0;line-height:1.65;font-size:16px}
+#vr-options{border-block:1px solid #30405b;padding:15px 0}
+#vr-options label{gap:9px;cursor:pointer;color:#e8edff;font-weight:610}
+#vr-options input{width:19px;height:19px;accent-color:var(--green);margin:0;padding:0;cursor:pointer}
+#vr-options p,#vr-info{font-size:14px;line-height:1.42;color:#adbbd4}
+#vr-options p{margin:5px 0 0 28px}
+#vr-info{color:#c6d9f6}
+#vr-clips,.vr-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#vr-clips button{font-size:15px;border-radius:10px;border:1px solid #485878;padding:10px 4px}
+#vr-clips button svg{width:16px}
+#vr-clips [aria-pressed=true]{color:#a7f2e2;background:#204041;border-color:#3f8076}
+#voice-room #vr-start{min-height:52px;margin:0;font-size:17px;grid-column:1/-1}
+#vr-start i svg,#vr-clips i svg{fill:currentColor}
+#vr-clips #vr-first,#vr-clips #vr-next{display:flex;flex-direction:column;gap:6px}
+#vr-clips canvas{width:90%;min-width:0;height:20px}
+#vr-clips span{display:inline-flex;align-items:center;gap:6px}
+#vr-clips #vr-clear{grid-column:1/-1;min-height:22px;padding:1px 0;font-size:13px;background:transparent;color:#b6c4df;border:none}
+#vr-clips #vr-whole{grid-row:2;grid-column:2}
+#voice-room:is([data-phase=break],[data-phase=done]) #vr-start svg{fill:none}
+#voice-room[data-phase=done] .vr-controls{gap:12px}
+#voice-room[data-phase=done] #vr-steps{display:none}
+#vr-clips>*{min-width:0}
+#vr-clips #vr-whole{font-size:14px}
+.vr-buttons button:not(.primary){min-height:42px;font-size:14px;padding:8px}
+#vr-less:last-child,#vr-less:has(+[hidden]),#vr-less[hidden]+#vr-link{grid-column:1/-1}
+.vr-safe{border-top:1px solid #30405b;gap:10px;justify-content:space-between;color:#c3cee4;font-size:14px;padding-top:13px}
+#vr-rest{white-space:nowrap;font-size:14px;min-height:36px;color:#ffc2a0}
+#vr-rest svg{width:14px;fill:currentColor}
+#vr-other{align-self:center}
+@media(max-height:800px),(max-width:950px){
+  .vr-controls{gap:12px;padding:21px}
+  #vr-guide{font-size:15px;line-height:1.52}
+  #vr-options{padding:12px 0}
+  #vr-options p,.vr-safe{font-size:13px}
+  #vr-steps>div{font-size:14px;padding:8px}
+  .vr-grid{grid-template-columns:1.23fr minmax(356px,1fr)}
+  .vr-live{padding-bottom:18px}
+}
+@media(max-width:1050px){
+  #room-open{font-size:13px;padding:6px 8px}
+  #room-open i,#room-open span{display:none}
+  .my-tools{gap:6px}
+  .mast{gap:8px}
+  .brand{white-space:nowrap}
+  nav button{white-space:nowrap}
+}
+@media(min-width:691px) and (max-width:870px){
+  #range-open #range-kind,#range-open i{display:none}
+  nav{gap:6px}
+  .brand{font-size:18px;gap:6px}
+  .mast{padding:0 9px}
+  #range-open{padding:6px}
+}
+@media(max-width:760px){
+  #voice-room{width:100%;max-height:100dvh;height:100dvh;border:0;border-radius:0}
+  .vr-top{display:flex;justify-content:space-between;gap:4px;padding:8px 10px}
+  #room-title{font-size:15px;letter-spacing:-.05em}
+  #vr-pitch{gap:3px}
+  #vr-pitch button,#vr-pitch select{height:34px;min-width:31px;font-size:14px}
+  #vr-pitch select{padding:2px}
+  #vr-pitch #vr-note{min-width:69px}
+  #vr-close{width:29px}
+  .vr-grid{display:flex;flex-direction:column;min-height:calc(100dvh - 55px)}
+  .vr-stage{height:clamp(296px,calc(100svh - 478px),580px);flex:1 0 auto}
+  #voice-room[data-phase=done] .vr-stage{height:clamp(290px,calc(100svh - 565px),500px)}
+  #voice-room[data-phase=done] .vr-controls{gap:8px}
+  #voice-room[data-phase=done] #vr-text h3{font-size:18px}
+  #voice-room[data-phase=done] .vr-live #vr-sense{font-size:12px}
+  #voice-room[data-phase=sing] .vr-bar{padding-bottom:20px}
+  #vr-meter{display:flex;align-items:center;gap:8px;left:20px;right:20px}
+  #vr-wave{flex:1;min-width:0;margin:0}
+  #vr-live-note{white-space:nowrap;padding:0;font-size:12px}
+  #vr-now{overflow-wrap:break-word}
+  #vr-body{min-height:163px;max-height:480px}
+  .vr-bar{padding:6px 12px 0}
+  #vr-models button{min-height:28px;font-size:13px;padding:0 10px}
+  #vr-body .vr-jaw{width:22%;top:7%}
+  #vr-body .vr-lens{font-size:13px}
+  #vr-body .vr-lens canvas{margin-bottom:6px}
+  .vr-live{padding:3px 8px 13px}
+  #vr-kind{font-size:13px}
+  #vr-now{font-size:23px;margin:1px 0 3px}
+  #voice-room:is([data-phase=sing],[data-phase=count],[data-phase=demo]) #vr-now{font-size:34px}
+  #vr-sense{font-size:14px}
+  #vr-meter{top:54px}
+  #vr-badge{font-size:13px}
+  .vr-controls{gap:10px;padding:14px 16px 12px;border-left:0;border-top:1px solid #2c3a54}
+  #vr-steps>div{min-height:34px;padding:6px 10px}
+  #vr-steps b{width:20px;height:20px}
+  #vr-text h3{font-size:20px}
+  #vr-guide{margin-top:4px;font-size:14px}
+  #vr-options{padding:8px 0}
+  #vr-options label{font-size:14px}
+  #vr-options p,#vr-info,.vr-safe{font-size:13px}
+  #vr-options p{margin-top:2px}
+  .vr-buttons,#vr-clips{gap:6px}
+  #voice-room #vr-start{font-size:16px;min-height:46px}
+  .vr-buttons button:not(.primary),#vr-clips button{min-height:36px;font-size:14px;padding:6px}
+  .vr-safe{padding-top:4px}
+}
+@media(max-width:420px){
+  #room-open{font-size:12px;padding:6px}
+  #range-open #range-kind{display:none}
+  .mast{padding:0 9px;column-gap:4px;row-gap:0}
+  .my-tools{gap:4px}
+  #room-title{font-size:14px}
+}
+@media(max-width:380px){
+  #room-title{font-size:0}
+  #room-title:after{content:"목소리 비교";font-size:13px}
+  .vr-top{padding:6px;gap:1px}
+  .brand{gap:4px;font-size:16px}
+  .vr-controls{gap:7px;padding:10px}
+  #vr-pitch button,#vr-pitch select{min-width:28px}
+  #vr-pitch #vr-note{min-width:62px}
+  #vr-pitch select{font-size:13px}
+  #vr-close{width:25px}
+  #vr-steps>div{font-size:13px}
+  #vr-guide{font-size:13px}
+  #vr-sense{font-size:13px}
+  #vr-clips #vr-whole{font-size:13px}
+  #voice-room[data-phase=sing] #vr-sense{font-size:12px}
+}

@@ -1,6 +1,6 @@
 import {vowels} from './guide.js';
 import {icon} from './studio-icons.js';
-import {createBody} from './studio-body.js?v=relax1';
+import {createBody} from './studio-body.js?v=sing1';
 import {createVoice} from './studio-sound.js?v=lift1';
 import {createLessonMic} from './lesson-mic.js?v=learn1';
 import {name,sol,clamp,hz} from './studio-motion.js?v=relax1';
@@ -610,7 +610,8 @@ export function createLesson(range,save,jump){
       lessonStep(step);
       if(showHand){showHand=false;ownPace();}
     },
-    pair(note){base=note;again(2);},
+    pair(note,choice){base=note;v=choice;again(2);},
+    target(){return {note:step>=2||range.lessonNote!=null?ref():range.upper,vowel:v};},
     close(){suspend();measure=false;},
     suspend,toggle
   };

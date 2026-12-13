@@ -10,6 +10,7 @@
   <link rel="preload" href="vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="studio.css?v=lift1">
   <link rel="stylesheet" href="studio-learn.css?v=relax1">
+  <link rel="stylesheet" href="voice-room.css?v=sing1">
 </head>
 <body>
 <header class="mast">
@@ -21,6 +22,7 @@
     <button data-mode="ease">목 조임 비교</button>
   </nav>
   <div class="my-tools">
+    <button id="room-open"><i data-icon="pulse"></i>내 목소리<span> 비교</span></button>
     <button id="range-open" class="outline"><i data-icon="range"></i><span id="range-kind">예시 음역</span><span id="range-label"></span></button>
     <button class="icon" id="help-open" aria-label="사용법과 참고 자료" title="사용법과 참고 자료"><i data-icon="help"></i></button>
   </div>
@@ -178,7 +180,7 @@
     </div>
     <div id="finish" hidden>
       <button id="review"><i data-icon="reset"></i>첫소리 다시 보기</button>
-      <button id="review-feel"><i data-icon="hand"></i>힘 빼고 다시</button>
+      <button id="review-feel"><i data-icon="pulse"></i>내 목소리 비교</button>
     </div>
   </section>
   <aside aria-label="음과 발음 선택">
@@ -205,7 +207,7 @@
         <p id="instruction"></p>
         <button id="relief" class="text-btn" hidden></button>
       </div>
-      <button id="check-open" class="outline"><i data-icon="hand"></i><span>3D로 힘 빼기 전후 비교</span><i data-icon="chevron"></i></button>
+      <button id="check-open" class="outline"><i data-icon="pulse"></i><span>내 목소리 비교</span><i data-icon="chevron"></i></button>
     </section>
   </aside>
 </main>
@@ -255,6 +257,78 @@
     <button class="primary">이 글자로 연습</button>
   </form>
 </dialog>
+<dialog id="voice-room" aria-labelledby="room-title">
+  <div class="vr-top">
+    <h2 id="room-title">내 목소리 비교</h2>
+    <div id="vr-pitch">
+      <button id="vr-down" aria-label="반음 낮추기"><i data-icon="minus"></i></button>
+      <select id="vr-note" aria-label="비교할 음"></select>
+      <button id="vr-up" aria-label="반음 올리기"><i data-icon="plus"></i></button>
+      <select id="vr-vowel" aria-label="비교할 모음"></select>
+      <button id="vr-hear" aria-label="선택한 음 듣기" title="선택한 음 듣기"><i data-icon="volume"></i></button>
+    </div>
+    <button data-close id="vr-close" class="icon" aria-label="연습 닫기"><i data-icon="close"></i></button>
+  </div>
+  <div class="vr-grid">
+    <div class="vr-stage">
+      <div class="vr-bar">
+        <div id="vr-models" role="group" aria-label="목 모양 비교">
+          <button id="vr-squeeze" aria-pressed="false">조일 때 보기</button>
+          <button id="vr-free" aria-pressed="true">편할 때 보기</button>
+        </div>
+        <span id="vr-badge" hidden></span>
+        <button id="vr-reset" class="icon" aria-label="3D 시점 초기화"><i data-icon="reset"></i></button>
+      </div>
+      <div class="model" id="vr-body">
+        <canvas class="body-mesh" tabindex="0" aria-label="첫소리 때 목과 입의 움직임. 드래그하거나 방향키로 회전"></canvas>
+        <canvas class="projection" aria-hidden="true"></canvas>
+        <div class="loading" role="status">목 모형을 불러오는 중이에요</div>
+        <div class="vr-lens vr-jaw" data-spot="mouth"><canvas class="jaw-zoom" aria-hidden="true"></canvas><b>입술과 턱</b></div>
+        <div class="vr-lens" data-spot="neck"><canvas id="vr-folds" aria-hidden="true"></canvas><b>성대 위쪽</b></div>
+      </div>
+      <div class="vr-live">
+        <span id="vr-kind"></span>
+        <strong id="vr-now" aria-live="polite"></strong>
+        <span id="vr-sense"></span>
+      </div>
+      <div id="vr-meter" hidden>
+        <span id="vr-live-note"></span>
+        <canvas id="vr-wave" width="460" height="44" aria-label="마이크에 들어오는 소리 크기"></canvas>
+      </div>
+    </div>
+    <div class="vr-controls">
+      <div id="vr-steps">
+        <div><b>1</b><span></span></div>
+        <div><b>2</b><span></span></div>
+      </div>
+      <div id="vr-text">
+        <h3 id="vr-title"></h3>
+        <p id="vr-guide"></p>
+      </div>
+      <div id="vr-clips" hidden>
+        <button id="vr-first"></button><button id="vr-next"></button>
+        <button id="vr-whole">두 번째 허밍부터 듣기</button>
+        <button id="vr-both"></button>
+        <button id="vr-clear">녹음 지우기</button>
+      </div>
+      <div id="vr-options">
+        <label><input type="checkbox" id="vr-record"><span>내 소리 녹음하고 비교하기</span></label>
+        <p>이 기기에서만 재생해요. 창을 닫으면 지워져요.</p>
+      </div>
+      <div id="vr-info" role="status" hidden></div>
+      <div class="vr-buttons">
+        <button id="vr-start" class="primary"></button>
+        <button id="vr-less" class="outline">반음 낮춰 준비</button>
+        <button id="vr-link" class="outline"></button>
+      </div>
+      <div class="vr-safe">
+        <span>목이 조이거나 아프면 멈추세요. 목이 쉰 날은 연습을 쉬세요.</span>
+        <button id="vr-rest"><i data-icon="pause"></i>쉬기</button>
+      </div>
+      <button id="vr-other" class="text-btn">다른 연습 보기<i data-icon="chevron"></i></button>
+    </div>
+  </div>
+</dialog>
 <dialog id="check-dialog" aria-labelledby="check-title">
   <div class="row"><h2 id="check-title">힘을 빼기 전과 후</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
   <p>평소처럼 한 번 소리를 내고, 3D 몸을 따라 어깨와 턱을 풀어요. 같은 음을 한 번 더 내면서 첫소리가 어떻게 시작되는지 느껴 보세요.</p>
@@ -277,7 +351,9 @@
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="row"><h2 id="help-title">3D 몸을 보며 따라 하기</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
-  <p>허밍부터는 같은 소리를 두 번 내요. 첫 번째도 평소처럼 가볍게 내세요. 중간에는 소리를 쉬고 반대쪽 어깨 끝에 손을 얹어 올라갔다 내려오는 감각을 느껴 보세요. 턱을 편하게 열고 소리 없이 한숨을 내쉰 뒤 입술만 살짝 닫아요. 목을 누르거나 일부러 조이지 마세요.</p>
+  <p>‘내 목소리 비교’에서는 같은 높이에서 모음을 바로 낼 때와 작은 ‘음’에서 이어 낼 때를 비교해요. 어깨가 내려가 있어도 목은 조일 수 있어요. 목이 아프거나 목소리가 쉬었다면 연습을 쉬세요.</p>
+  <p>녹음을 켜면 두 번의 소리를 기기 메모리에 잠시 보관해요. ‘녹음 지우기’를 누르거나 비교 창을 닫으면 지워져요. 마이크로 측정한 음높이나 녹음을 근거로 목의 긴장도를 판단할 수는 없어요.</p>
+  <p>‘처음 배우기’에서는 허밍부터 같은 소리를 두 번 내요. 첫 번째도 평소처럼 가볍게 내세요. 중간에는 소리를 쉬고 반대쪽 어깨 끝에 손을 얹어 올라갔다 내려오는 감각을 느껴 보세요. 턱을 편하게 열고 소리 없이 한숨을 내쉰 뒤 입술만 살짝 닫아요. 목을 누르거나 일부러 조이지 마세요.</p>
   <p>어깨 움직임은 힘이 풀리는 감각을 익히는 예시예요. 어깨 위치나 음높이로 목 안의 긴장 정도를 알 수는 없어요. 차이가 없어도 괜찮아요. 불편한 동작은 건너뛰세요.</p>
   <p>처음이라면 ‘처음 배우기’에서 한 동작씩 연습하세요. 시범을 보고 준비 시간이 지나면 3D 몸을 따라 하세요. 내 차례에는 예시음이 꺼져요. 편한 음에서 시작하고, 불편하면 멈추세요.</p>
   <p>편한 음을 고르고 건반이나 스피커를 누르면 합성한 모음이 들려요. ‘따라 하기’를 누르고 들숨에 아랫갈비 양옆이 벌어지는지 느껴 보세요. 첫소리부터 편한 크기로 짧게 이어요.</p>
@@ -290,6 +366,7 @@
   </details>
   <details><summary>모형과 연습의 근거</summary>
     <p>호흡과 근육의 움직임은 학습용 예시예요. 색은 살펴볼 부위와 동작을 나타내요. 모형으로 실제 근육에 들어간 힘을 측정할 수는 없어요. 흰 성대의 진동은 느리게 재생해요.</p>
+    <a href="https://www.nidcd.nih.gov/health/taking-care-your-voice">미국 국립청각언어장애연구소의 음성 관리 안내</a>
     <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">케임브리지 대학병원 허밍 연습</a>
     <a href="https://www.ghc.nhs.uk/our-teams-and-services/adultslt/voice-therapy/">글로스터셔 NHS 어깨 이완 연습</a>
     <a href="https://www.nhsfife.org/services/all-services/patient-advice/deconstriction-exercises/">NHS 파이프 하품과 소리 없는 한숨 연습</a>
@@ -311,6 +388,6 @@
   <a href="classic.html">이전 발성 지도 열기</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script type="module" src="./studio.js?v=relax1"></script>
+<script type="module" src="./studio.js?v=sing1"></script>
 </body>
 </html>

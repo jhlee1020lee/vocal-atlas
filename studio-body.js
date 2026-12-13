@@ -338,7 +338,7 @@ export function createBody(host,onMove,onFocus){
     queued=false;
     if(!ready||!width||!height||!state||!host.offsetWidth)return;
     position();
-    const colorKey=[state.load.toFixed(2),state.breath.toFixed(2),focus,state.inside,state.lesson].join('/');
+    const colorKey=[state.load.toFixed(2),state.breath.toFixed(2),focus,state.inside,state.lesson,state.neutral].join('/');
     if(previousColor!==colorKey){
       previousColor=colorKey;
       for(const skin of skins)skin.visible=focus!=='larynx';
@@ -356,12 +356,15 @@ export function createBody(host,onMove,onFocus){
           const side=mesh.name==='external-oblique';
           const color=mesh.material.color;
           color.set(side?0xff976e:0x59e4ce).lerp(new T.Color(side?0xff657a:0xff626f),state.load);
+          if(state.neutral&&!side)color.set(0xc1b9ff);
           if(gl)mesh.material.uniforms.tint.value.copy(color).convertLinearToSRGB();
         }
         if(!state.inside&&mesh.name==='external-oblique'&&focus==='neck')mesh.visible=false;
         if(state.lesson){
           const ribs=mesh.name==='rib_bones',side=mesh.name==='external-oblique';
-          if(!state.inside)mesh.visible=['breathing','together'].includes(state.lesson)&&(side||ribs);
+          // Keep the back of the jaw from projecting over the singer's lips.
+          if(state.lesson==='contrast')mesh.visible=isNeck||mesh.name==='effort-neck';
+          else if(!state.inside)mesh.visible=['breathing','together'].includes(state.lesson)&&(side||ribs);
           if(ribs||side){
             const clear=state.inside;
             const intensity=state.lesson==='together'?.62:1;
