@@ -8,7 +8,7 @@
   <meta name="description" content="부를 음과 모음을 고르고 3D 몸을 따라 노래해 보세요. 들숨부터 첫소리까지 목과 옆구리의 움직임을 나란히 비교할 수 있어요.">
   <link rel="icon" href="studio-mark.svg">
   <link rel="preload" href="vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="studio.css?v=studio1">
+  <link rel="stylesheet" href="studio.css?v=lift1">
 </head>
 <body>
 <header class="mast">
@@ -54,7 +54,10 @@
       </div>
     </div>
     <div class="player">
-      <button id="play" class="play"><i data-icon="play"></i><span>따라 하기</span></button>
+      <div class="practice-actions">
+        <button id="play" class="play"><i data-icon="play"></i><span>따라 하기</span></button>
+        <button id="high-run" class="play" hidden><i data-icon="play"></i><span>고음만 음~아</span></button>
+      </div>
       <div class="transport">
         <div class="track"><div id="segments"></div><input id="seek" type="range" aria-label="연습 시점" min="0" max="6" step=".01" value="0"></div>
         <div id="steps" role="group" aria-label="단계별로 보기"></div>
@@ -105,6 +108,10 @@
       <canvas class="body-mesh" tabindex="0" aria-label="회전 가능한 3D 모형"></canvas>
       <canvas class="projection" aria-hidden="true"></canvas>
       <div class="loading" role="status">3D 몸을 불러오는 중</div>
+      <button class="spot lens jaw" data-spot="mouth" aria-label="아래턱과 입술 움직임 확대">
+        <span class="loop"><canvas class="jaw-zoom" aria-hidden="true"></canvas></span>
+        <strong>입술과 턱</strong><small></small>
+      </button>
       <button class="spot lens larynx" data-spot="neck">
         <span class="loop"><canvas class="folds" aria-hidden="true"></canvas></span>
         <strong>성대</strong><small></small>
@@ -163,13 +170,17 @@
   <p>편한 음을 고르고 건반이나 스피커를 누르면 합성한 모음이 들려요. ‘따라 하기’를 누르고 들숨에 아랫갈비 양옆이 벌어지는지 느껴 보세요. 첫소리부터 편한 크기로 짧게 이어요.</p>
   <p>부위 이름을 누르면 확대돼요. 드래그나 방향키로 돌리고 두 손가락이나 확대 버튼으로 크기를 바꾸세요. 아래 단계 이름을 누르면 그 장면에서 멈춰요.</p>
   <details open><summary>두 몸을 비교할 때</summary>
-    <p>두 음 비교에서는 왼쪽 음을 먼저 듣고 오른쪽 음을 들어 보세요. 성대의 길이와 두께 변화는 보기 쉽게 과장했어요. 음이 오른다고 배에 더 힘을 줄 필요는 없어요.</p>
+    <p>‘두 음 차례로’를 누르면 왼쪽 몸이 먼저, 오른쪽 몸이 다음에 소리를 내요. ‘음 유지’를 누르면 두 몸의 입 모양을 나란히 볼 수 있어요. ‘목 안’에서는 성대의 길이와 떨림을 비교할 수 있어요.</p>
+    <p>‘고음만 음~아’를 누르면 오른쪽 몸이 목표음보다 조금 낮게 ‘음’을 시작해요. 편하게 올라가서 그 높이로 ‘아’를 이으세요. 입술을 뗄 때 목이 조이거나 턱이 들리면 멈추고 더 편한 음을 고르세요.</p>
+    <p>손은 아랫갈비가 숨을 따라 움직이는지 느끼려고 얹어요. 옆구리를 누르거나 배를 더 조일 필요는 없어요. 턱이 열리는 정도와 숨을 내쉬는 속도는 사람마다 달라요. 두 몸은 연습 예시예요.</p>
     <p>목 조임 비교의 왼쪽은 눈으로만 보세요. 목 바깥이 긴장하고 성대 위쪽 주름이 모이는 한 가지 예예요. 건강한 가수에게도 주름이 가까워질 수 있어요. 옆구리 움직임도 사람마다 달라요.</p>
   </details>
   <details><summary>모형과 연습의 근거</summary>
     <p>호흡과 근육의 움직임은 학습용 예시예요. 색은 살펴볼 부위와 동작을 나타내요. 모형으로 실제 근육에 들어간 힘을 측정할 수는 없어요. 흰 성대의 진동은 느리게 재생해요.</p>
     <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">케임브리지 대학병원 허밍 연습</a>
     <a href="https://www.cuh.nhs.uk/patient-information/breathing-exercises/">케임브리지 대학병원 호흡 연습</a>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/9297674/">음높이와 모음에 따른 턱의 움직임</a>
+    <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7775092/">노래할 때 음높이와 호흡의 관계</a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/27882556/">음높이와 후두 연골의 움직임</a>
     <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4861272/">가수의 호흡과 복벽 움직임</a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/23877891/">건강한 가수의 성대 위 주름</a>
@@ -181,6 +192,6 @@
   <a href="classic.html">이전 발성 지도 열기</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script type="module" src="./studio.js?v=studio1"></script>
+<script type="module" src="./studio.js?v=lift1"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 import {vowels} from './guide.js';
 import {readSyllable} from './korean-syllable.js';
 import {icon} from './studio-icons.js';
-import {createBody,createFolds,defaultPose} from './studio-body.js?v=studio1';
-import {createMouth} from './studio-mouth.js?v=studio1';
-import {createVoice} from './studio-sound.js?v=studio1';
-import {createPitchMonitor} from './studio-pitch.js?v=studio1';
-import {hz,name,sol,clamp,band,stepAt,steps,duration,onset,release,poseAt,describe,coaching,humNote} from './studio-motion.js?v=studio1';
+import {createBody,createFolds,defaultPose} from './studio-body.js?v=lift1';
+import {createMouth} from './studio-mouth.js?v=lift1';
+import {createVoice} from './studio-sound.js?v=lift1';
+import {createPitchMonitor} from './studio-pitch.js?v=lift1';
+import {hz,name,sol,clamp,band,stepAt,steps,duration,onset,release,poseAt,describe,coaching,humNote} from './studio-motion.js?v=lift1';
 
 const $=id=>document.getElementById(id);
 const all=selector=>Array.from(document.querySelectorAll(selector));
@@ -43,13 +43,13 @@ let mode=['practice','ease'].includes(params.get('mode'))?params.get('mode'):loc
 let focus='body',camera=defaultPose(focus),selected='upper',method='direct',vowel;
 let speed=1,repeat=false,audible=true,inside=true,flow=true,labels=true,hands=false;
 let time=2.82,playing=false,preview=true,raf=0,start=0,noticeTimer,listenTimer;
-let monitoring=false;
+let monitoring=false,highOnly=false,following=false,audition=-1;
 let feel,pairTurn=0,keyboardStart=0,keyboardEnd=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let sampleFrame=0,previewed=false;
 const fields=()=>mode==='practice'?['base','upper']:mode==='ease'?['easeNote']:['note'];
 const target=()=>mode==='practice'?selected:fields()[0];
-const isHum=()=>method==='hum'&&mode==='solo';
+const isHum=(i=1)=>mode==='practice'?highOnly&&i===1:method==='hum'&&mode==='solo';
 const presentations=[];
 function notice(text){
   clearTimeout(noticeTimer);
@@ -73,7 +73,8 @@ function chooseFocus(next){
   focus=({outer:'neck',diaphragm:'flank'})[next]||next;
   if(!labels&&['mouth','neck'].includes(focus)){labels=true;press($('labels'),true);}
   if(focus==='flank'&&!inside){inside=true;press($('layers'),true);}
-  hands=focus==='flank';press($('hands'),hands);
+  hands=focus==='flank'||mode==='practice'&&['body','whole'].includes(focus);
+  press($('hands'),hands);
   camera=defaultPose(focus);
   document.body.dataset.focus=focus;
   for(const b of all('button[data-focus]'))press(b,b.dataset.focus===(focus==='larynx'?'neck':focus));
@@ -87,28 +88,30 @@ function draw(){
   const notes=mode==='practice'?[state.base,state.upper]:[state[target()],state[target()]];
   const slowBy=Math.max(160,Math.ceil(hz(notes[1])/100)*50);
   const step=stepAt(time);
-  const active=mode==='practice'&&playing?pairTurn:-1;
+  const active=mode==='practice'?(audition>=0?audition:following?pairTurn:-1):-1;
   if(monitoring)monitor.target(hz(active>=0?notes[active]:state[target()]));
   presentations.forEach(({host,view,folds,mouth,spots,el},i)=>{
     if(host.hidden)return;
     const note=notes[i];
-    const body=poseAt(time,note,state,vowel,mode==='ease'&&!i,isHum(),slowBy);
-    Object.assign(body,{inside,flow,labels,hands});
+    const waiting=active>=0&&active!==i;
+    const part=mode==='practice'?(i?'upper':'lower'):'solo';
+    const body=poseAt(waiting?duration:time,note,state,vowel,mode==='ease'&&!i,isHum(i),slowBy,part);
+    Object.assign(body,{inside,flow,labels,hands:hands&&(part!=='lower'||focus==='flank')});
     const tips=describe(body,mode,i,focus);
     const title=mode==='ease'?(i?'편하게 낸 예':'목을 조인 예'):(i?'높은 음':'낮은 음');
-    host.classList.toggle('singing',i===active);
+    host.classList.toggle('singing',i===active&&time<duration);
+    host.classList.toggle('waiting',waiting&&time<duration);
     set(el('.paired-title strong'),title);
-    set(el('.paired-title span'),name(note)+'  '+vowel.ko+'  '+Math.round(hz(note))+' Hz');
-    set(el('.detail-caption'),tips.caption);set(el('.compare-caption'),tips.comparison);
+    set(el('.paired-title span'),name(note)+'  '+(isHum(i)?'음~':'')+vowel.ko+'  '+Math.round(hz(note))+' Hz');
+    set(el('.detail-caption'),tips.caption);set(el('.compare-caption'),waiting?'':tips.comparison);
     for(const {key,caption} of spots)set(caption,tips.detail[key]);
     view.update(body,focus,camera);
-    if(labels||focus==='neck'||focus==='mouth'){
-      folds(body);mouth.update(vowel,body.open,body.phase);
-    }
+    if(el('.folds').offsetWidth)folds(body);
+    if(el('.section-mouth').offsetWidth)mouth.update(vowel,body.open,body.phase,body.jawScale);
   });
   const finished=time>=duration&&!playing;
   $('finish').hidden=!finished;
-  const [title,heading,text]=coaching({step,focus,mode,vowel,high:state.upper,low:state.base,hum:isHum(),finished,highBand:band(state.note,state)==='높은 쪽'});
+  const [title,heading,text]=coaching({step,focus,mode,vowel,high:state.upper,low:state.base,hum:isHum(),finished,active,highBand:band(state.note,state)==='높은 쪽'});
   const pairPrefix=active>=0?(active?'높은 음  /  ':'낮은 음  /  '):'';
   set($('phase-name'),pairPrefix+title);set($('prompt'),heading);set($('instruction'),text);
   const cue=document.querySelector('.mobile-cue');
@@ -116,27 +119,35 @@ function draw(){
   set(cue.firstElementChild,heading);
   $('check-open').classList.toggle('after',finished);
   $('seek').value=String(time);
-  $('seek').setAttribute('aria-valuetext',steps[step]+' '+time.toFixed(1)+'초');
+  const labelsForSteps=highOnly?['들숨','음~',vowel.ko+' 유지','힘 풀기']:steps;
+  $('seek').setAttribute('aria-valuetext',labelsForSteps[step]+' '+time.toFixed(1)+'초');
   for(const [i,button] of Array.from($('steps').children).entries()){
-    press(button,i===step);
+    set(button,labelsForSteps[i]);press(button,i===step);
     $('segments').children[i].className=i<step?'past':i===step?'current':'';
   }
 }
 function buttons(){
-  $('play').querySelector('i').innerHTML=icon(playing?'pause':'play');
-  const action=mode==='ease'?'오른쪽 따라 하기':'따라 하기';
-  set($('play').querySelector('span'),playing?'일시정지':preview?action:time>=duration?'다시 하기':time===0?action:'이어 하기');
-  press($('play'),playing);
+  $('high-run').hidden=mode!=='practice';
+  for(const high of [false,true]){
+    const button=high?$('high-run'):$('play');
+    const current=high===highOnly;
+    const running=current&&playing;
+    button.querySelector('i').innerHTML=icon(running?'pause':'play');
+    const action=mode==='practice'?(high?'고음만 음~'+vowel.ko:'두 음 차례로'):mode==='ease'?'오른쪽 따라 하기':'따라 하기';
+    const resume=current&&!preview&&time>0&&time<duration;
+    set(button.querySelector('span'),running?'일시정지':resume?(high?'고음 이어 하기':'이어 하기'):mode!=='practice'&&time>=duration?'다시 하기':action);
+    press(button,running);
+  }
 }
 function quiet(){
-  voice.stop();clearTimeout(listenTimer);cancelAnimationFrame(sampleFrame);
+  voice.stop();clearTimeout(listenTimer);cancelAnimationFrame(sampleFrame);audition=-1;
   all('.hear').forEach(button=>press(button,false));
 }
 function pause(){
   playing=false;cancelAnimationFrame(raf);raf=0;quiet();buttons();
 }
 function showTarget(){
-  pause();preview=true;pairTurn=0;time=2.82;buttons();draw();
+  highOnly=false;following=false;pause();preview=true;pairTurn=0;time=2.82;buttons();draw();
 }
 function synth(options){
   if(!voice.play(options))notice('이 브라우저에서 소리를 재생할 수 없어요.');
@@ -156,13 +167,15 @@ function hear(field){
   if(monitoring)return;
   const button=$('hear-'+field);
   const was=button.getAttribute('aria-pressed')==='true';
-  pause();draw();
+  if(mode==='practice')showTarget();
+  else{pause();draw();}
   if(was)return;
   const note=state[field];
+  audition=mode==='practice'?Number(field==='upper'):-1;
   previewMotion(onset-.08,onset+(isHum()?1.95:1.36));
   synth({hz:hz(note),vowel,duration:isHum()?2.2:1.45,humFrom:isHum()?hz(humNote(note,state.low)):undefined});
   press(button,true);
-  listenTimer=setTimeout(()=>press(button,false),isHum()?2250:1500);
+  listenTimer=setTimeout(()=>{press(button,false);audition=-1;draw();},isHum()?2250:1500);
 }
 function scheduleAudio(){
   quiet();
@@ -170,33 +183,33 @@ function scheduleAudio(){
   const note=mode==='practice'?(pairTurn?state.upper:state.base):state[target()];
   const elapsed=Math.max(0,time-onset);
   const remaining=(release-Math.max(time,onset))/speed;
-  const hum=isHum()&&elapsed<.85;
-  const from=humNote(note,state.low);
-  const progress=clamp((elapsed-.15)/.7,0,1);
+  const hum=isHum(pairTurn);
   synth({hz:hz(note),vowel,duration:remaining,delay:Math.max(0,onset-time)/speed,
-    humFrom:hum?hz(from+(note-from)*progress):undefined,
-    humDuration:hum?(.85-elapsed)/speed:undefined});
+    humFrom:hum?hz(humNote(note,state.low)):undefined,
+    humDuration:.85/speed,humElapsed:elapsed/speed});
 }
 function tick(now){
   if(!playing)return;
   time=clamp((now-start)*speed/1000,0,duration);
   if(time>=duration){
     if((mode==='practice'&&!pairTurn)||repeat){
-      pairTurn=mode==='practice'?1-pairTurn:0;
+      pairTurn=highOnly?1:mode==='practice'?1-pairTurn:0;
       time=0;start=now;scheduleAudio();
-    }else{pause();}
+    }else{following=false;pause();}
   }
   draw();
   if(playing)raf=requestAnimationFrame(tick);
 }
-function play(){
-  if(playing){pause();draw();return;}
-  if(preview||time>=duration){time=0;pairTurn=0;}
-  preview=false;playing=true;start=performance.now()-1000*time/speed;
+function play(high=highOnly){
+  if(highOnly!==high){
+    pause();highOnly=high;preview=true;
+  }else if(playing){pause();draw();return;}
+  if(preview||time>=duration){time=0;pairTurn=highOnly?1:0;}
+  following=mode==='practice';preview=false;playing=true;start=performance.now()-1000*time/speed;
   scheduleAudio();buttons();raf=requestAnimationFrame(tick);
 }
 function seek(t){
-  preview=false;time=t;pause();draw();
+  following=highOnly&&t<duration;preview=false;time=t;pause();draw();
 }
 function optionsFor(select,min,max,note){
   select.replaceChildren();
@@ -326,6 +339,7 @@ function changeMode(next){
   if(mode==='solo')url.searchParams.delete('mode');else url.searchParams.set('mode',mode);
   url.hash='';history.replaceState(null,'',url);
   refresh();chooseFocus('body');
+  if(mode==='practice')previewMotion(0,2.82);
 }
 function openDialog(id){
   if(monitoring)toggleMonitor();
@@ -388,7 +402,7 @@ function setupDialogs(){
   };
   $('check-dialog').onclose=()=>{if(!playing)quiet();};
   $('easy-listen').onclick=()=>synth({hz:hz(Number($('easy-pitch').value)),vowel});
-  $('review').onclick=()=>{pairTurn=0;seek(2.08);};
+  $('review').onclick=()=>{pairTurn=highOnly?1:0;seek(2.08);};
   $('review-feel').onclick=()=>$('check-open').click();
   for(const button of all('[data-feel]'))button.onclick=()=>{
     feel=button.dataset.feel;
@@ -444,7 +458,14 @@ function wire(){
     b.onclick=()=>{state.text=ko;save();refresh();hear(target());};
     $('vowels').append(b);
   }
-  $('play').onclick=()=>{if(!playing)revealStage();play();};
+  $('play').onclick=()=>{revealStage();play(false);};
+  $('high-run').onclick=()=>{
+    if(!highOnly){
+      if(selected!=='upper'){selected='upper';refresh();}
+      if(!['body','whole','mouth','flank'].includes(focus))chooseFocus('body');
+    }
+    revealStage();play(true);
+  };
   $('seek').oninput=e=>seek(Number(e.target.value));
   steps.forEach((label,i)=>{
     const button=document.createElement('button');

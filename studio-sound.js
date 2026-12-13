@@ -62,7 +62,7 @@ export function createVoice() {
     for (const source of sources) source.stop(end);
   }
 
-  function play({hz, vowel, duration = 1.5, delay = 0, humFrom, humDuration=.85}) {
+  function play({hz, vowel, duration = 1.5, delay = 0, humFrom, humDuration = .85, humElapsed = 0}) {
     stop();
     if (!Number.isFinite(hz) || hz < 20 || hz > 4500 || !colour[vowel?.id] ||
         !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(delay) || !unlock()) return false;
@@ -87,9 +87,14 @@ export function createVoice() {
 
     const start = ctx.currentTime + Math.max(0, delay), end = start + duration;
     const sources = [tone, air];
-    const glide = Number.isFinite(humFrom) && humFrom >= 20 && humFrom <= 4500;
-    const step = Math.min(humDuration/.85, duration / 1.3);
-    if (glide) {
+    const glide = Number.isFinite(humFrom) && humFrom >= 20 && humFrom <= 4500
+      && Number.isFinite(humDuration) && humDuration > 0;
+    // All cue times are in playback seconds. Seeking clips the existing ramps
+    // at the playhead, preserving both the pitch and the mix at that instant.
+    const step = glide ? humDuration / .85 : 0;
+    const elapsed = glide && Number.isFinite(humElapsed) ? Math.max(0, humElapsed) : 0;
+    const onset = .95 * step - elapsed;
+    if (onset > 0) {
       const hum = ctx.createOscillator();
       // Closed lips: emphasize the fundamental and leave a quiet second harmonic.
       hum.setPeriodicWave(ctx.createPeriodicWave([0, 0, 0, 0], [0, .10, .018, .006],
@@ -98,22 +103,29 @@ export function createVoice() {
       hum.connect(humLevel).connect(level);
       tone.connect(vowelLevel).connect(level);
       sources.push(hum);
-      // Share phase and pitch during the crossfade, including fractional start times.
+      const rise = Math.max(0, .15 * step - elapsed);
+      const progress = Math.min(1, Math.max(0, (elapsed / step - .15) / .70));
+      const pitch = humFrom * (hz / humFrom) ** progress;
       for (const osc of [tone, hum]) {
-        osc.frequency.setValueAtTime(humFrom, start);
-        osc.frequency.setValueAtTime(humFrom, start + .15 * step);
-        osc.frequency.exponentialRampToValueAtTime(hz, start + .85 * step);
+        osc.frequency.setValueAtTime(pitch, start);
+        if (rise > 0) osc.frequency.setValueAtTime(humFrom, start + rise);
+        if (elapsed < humDuration) osc.frequency.exponentialRampToValueAtTime(hz, start + humDuration - elapsed);
       }
-      humLevel.gain.setValueAtTime(1, start + .75 * step);
-      humLevel.gain.linearRampToValueAtTime(0, start + .95 * step);
-      vowelLevel.gain.setValueAtTime(0, start);
-      vowelLevel.gain.setValueAtTime(0, start + .75 * step);
-      vowelLevel.gain.linearRampToValueAtTime(1, start + .95 * step);
+      const fade = Math.max(0, .75 * step - elapsed);
+      const mix = Math.max(0, (elapsed / step - .75) / .20);
+      humLevel.gain.setValueAtTime(1 - mix, start);
+      vowelLevel.gain.setValueAtTime(mix, start);
+      if (fade > 0) {
+        humLevel.gain.setValueAtTime(1, start + fade);
+        vowelLevel.gain.setValueAtTime(0, start + fade);
+      }
+      humLevel.gain.linearRampToValueAtTime(0, start + onset);
+      vowelLevel.gain.linearRampToValueAtTime(1, start + onset);
     } else {
       tone.connect(level);
     }
-    const attack = Math.min(.09, duration * .24), release = Math.min(.16, duration * .28);
-    breath.gain.setValueAtTime(.038, start);
+    const attack = Math.min(elapsed > 0 ? .012 : .09, duration * .24), release = Math.min(.16, duration * .28);
+    breath.gain.setValueAtTime(elapsed > 0 ? .006 : .038, start);
     breath.gain.exponentialRampToValueAtTime(.006, start + attack * 1.5);
     breath.gain.linearRampToValueAtTime(.012, end);
     level.gain.setValueAtTime(0, start);
@@ -123,12 +135,10 @@ export function createVoice() {
     level.gain.linearRampToValueAtTime(.18, end - release * .35);
     level.gain.linearRampToValueAtTime(0, end);
     // Keep the reference centred as a small vibrato gradually appears.
-    const onset = glide ? .95 * step : 0;
-    if (!glide) tone.detune.setValueAtTime(-6, start);
-    for (let t = .012; t < duration - onset; t += .012) {
+    for (let t = Math.max(0, -onset); t < duration - onset; t += .012) {
       const depth = 5 * Math.min(1, Math.max(0, (t - .17) / .36));
       const cents = depth * Math.sin(31 * t + .18 * Math.sin(7 * t));
-      tone.detune.linearRampToValueAtTime(glide ? cents : cents - 6 * Math.exp(-35 * t), start + onset + t);
+      tone.detune.linearRampToValueAtTime(glide ? cents : cents - 6 * Math.exp(-35 * t), start + (onset + t));
     }
     current = {gate, sources, start};
     tone.onended = () => {

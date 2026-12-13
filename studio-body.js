@@ -6,42 +6,11 @@ import {bindSkinMotion} from './skin-motion.js';
 import {bindPracticeDeformation} from './practice-anatomy.js?v=ease';
 import {bindOuterTension, createEaseCutaway} from './ease-anatomy.js';
 import {diaphragmDrop} from './breath-motion.js?v=body-lens';
-import {bindHands} from './studio-hands.js';
+import {bindHands} from './studio-hands.js?v=lift1';
+import {bindJaw,aperture} from './studio-jaw.js?v=lift1';
 
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 const xyz = ([x,y,z]) => new T.Vector3(x,y,z);
-const oral = {a:1,eo:.79,o:.48,u:.22,eu:.18,i:.16,e:.51};
-// The source face is closed. Separate the lip line around the same point as
-// the mouth inset, then shape the opening for each sustained vowel.
-function mouthPose(mesh,base,skins,cpu){
-  const pos=mesh.geometry.attributes.position,patch=[];
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    if(z<.02||y>1.58||y<1.49)continue;
-    const lower=clamp((1.56-y)/.006,0,1);
-    const jaw=lower*clamp((y-1.49)/.032,0,1)*clamp((z-.02)/.045,0,1);
-    const lip=clamp(1-(x/.031)**2-((y-1.558)/.019)**2,0,1)*clamp((z-.068)/.018,0,1);
-    patch.push({i,x,y,z,lip,jaw});
-  }
-  const gap=new T.Mesh(new T.SphereGeometry(1,30,16),tissue(0x1e2239,1,.04,0,cpu));
-  skins.push(gap);base.add(gap);
-  gap.renderOrder=2;
-  let previous='';
-  return s=>{
-    const amount=s.open*oral[s.vowel.id],round=s.open*Number(['o','u'].includes(s.vowel.id));
-    const key=amount+'/'+round;
-    if(previous===key)return;
-    previous=key;
-    for(const v of patch){
-      const x=v.x*(1-.3*round*v.lip);
-      pos.setXYZ(v.i,x,v.y-.016*amount*v.jaw,v.z+.008*round*v.lip-.003*v.jaw*amount);
-    }
-    pos.needsUpdate=true;
-    mesh.geometry.computeVertexNormals();
-    gap.position.set(0,1.557-.007*amount,.095+.006*round);
-    gap.scale.set(.019-.01*round,.0004+.008*amount,.0025);
-  };
-}
 const airRoutes = [
   [[0,1.565,.202],[0,1.558,.093],[0,1.563,.048],[0,1.55,-.004],[0,1.505,.015],[0,1.44,.002],[0,1.38,-.014]],
   ...[-1,1].flatMap(side=>[1,0,-1].map((branch)=>[
@@ -50,7 +19,7 @@ const airRoutes = [
   ]))
 ].map(points => new T.CatmullRomCurve3(points.map(xyz)).getSpacedPoints(70));
 const nasalRoute=new T.CatmullRomCurve3([
-  [0,1.55,.18],[0,1.58,.103],[0,1.602,.052],[0,1.581,.002],[0,1.55,-.004],
+  [0,1.563,.245],[0,1.578,.111],[0,1.602,.052],[0,1.581,.002],[0,1.55,-.004],
   [0,1.505,.015],[0,1.44,.002],[0,1.38,-.014]
 ].map(xyz)).getSpacedPoints(70);
 
@@ -178,7 +147,7 @@ export function createBody(host,onMove,onFocus){
   const camera=new T.OrthographicCamera(-1,1,1,-1,.01,12);
   const base=new T.Scene(),organs=new T.Scene(),skins=[],internals=[],parts={},moves=[];
   const projected=new T.Vector3();
-  let width=0,height=0,ready=false,queued=false;
+  let jaw,width=0,height=0,ready=false,queued=false;
   let pose=defaultPose('body'),focus='body',state,previousColor='';
   const focusButtons=Array.from(host.querySelectorAll('[data-spot]'));
   for(const b of focusButtons)b.onclick=()=>onFocus(b.dataset.spot);
@@ -194,7 +163,8 @@ export function createBody(host,onMove,onFocus){
     if(name.startsWith('skin')){
       skins.push(mesh);base.add(mesh);
       if(name==='skin_head'){
-        moves.push(mouthPose(mesh,base,skins,cpu));
+        jaw=bindJaw(mesh,parts.skin_body,base,skins,host.querySelector('.jaw-zoom'),color=>tissue(color,1,.32,0,cpu));
+        moves.push(jaw.pose);
       }else{
         const shift=bindSkinMotion(name,geometry.attributes.position);
         const hands=bindHands(geometry);
@@ -204,7 +174,7 @@ export function createBody(host,onMove,onFocus){
         organs.add(palm);parts.hands=palm;
         moves.push(s=>{
           shift(s.breath,0,0);
-          hands.pose(s.hands,s.breath);
+          hands.pose(s.hands?s.reach:0,s.breath);
         });
       }
     }else{
@@ -213,6 +183,12 @@ export function createBody(host,onMove,onFocus){
       if(breathe)moves.push(s=>breathe(s.rise,s.breath));
       const tense=bindOuterTension(name,geometry);
       if(tense)moves.push(s=>tense(s.load));
+      if(name==='effort-jaw')moves.push(s=>{
+        const angle=.103*aperture(s);
+        mesh.rotation.x=angle;
+        mesh.position.set(0,1.578*(1-Math.cos(angle))-.012*Math.sin(angle),
+          -.012*(1-Math.cos(angle))-1.578*Math.sin(angle));
+      });
       if(name==='folds'){
         const pos=geometry.attributes.position,rest=pos.array.slice();
         moves.push(s=>{
@@ -273,8 +249,11 @@ export function createBody(host,onMove,onFocus){
     const ratio=clamp(height/570,.65,1.6)*(focus==='whole'?.65:1);
     ctx.save();ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
     for(const [i,route] of airRoutes.entries()){
-      const screen=(!i&&state.hum?nasalRoute:route).map(project);
-      const count=i?3:8;
+      const screen=(!i&&state.hum?nasalRoute:route).map((v,k)=>{
+        if(i||state.hum||k>20)return project(v);
+        return project(v.clone().add(new T.Vector3(0,-.008*aperture(state)*Math.min(1,(20-k)/6),0)));
+      });
+      const count=i?3:state.hum?12:8;
       for(let j=0;j<count;j++){
         const step=(state.travel*(i?1.65:1)+j/count)%1;
         const tip=direction===1?step:1-step;
@@ -282,7 +261,7 @@ export function createBody(host,onMove,onFocus){
         const [x,y]=screen[k], [a,b]=screen[clamp(k-direction*(i?10:5),0,70)];
         const gradient=ctx.createLinearGradient(a,b,x,y);
         gradient.addColorStop(0,'rgba(72,244,241,0)');gradient.addColorStop(1,'rgba(117,255,235,.93)');
-        ctx.strokeStyle=gradient;ctx.lineWidth=(i?1.75:3)*ratio;
+        ctx.strokeStyle=gradient;ctx.lineWidth=(i?1.75:state.hum?4:2.4)*ratio;
         ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke();
         ctx.shadowColor='#39f1dd';ctx.shadowBlur=9;
         ctx.fillStyle='#b3fff5';ctx.beginPath();ctx.arc(x,y,(i?1.25:2.15)*ratio,0,2*Math.PI);ctx.fill();
@@ -297,14 +276,14 @@ export function createBody(host,onMove,onFocus){
     if(!state.labels)return;
     const box=host.getBoundingClientRect(),b=state.breath;
     const points={
-      mouth:[0,1.557-.007*state.open*oral[state.vowel.id],.096],neck:[-.008,1.502,.032],
+      mouth:[0,1.557-.007*aperture(state),.096],neck:[-.008,1.502,.032],
       flank:[.124*(1+.13*b),1.169+.016*b,.056],
       diaphragm:[-.064,1.256-.027*b,.084],outer:[.042,1.488,.019],
       larynx:[-.009,1.49-.001*state.rise,.013]
     };
     if(focus==='larynx')points.neck=[0,1.501-.002*state.rise,.016];
     for(const button of focusButtons){
-      if(!button.offsetWidth)continue;
+      if(!button.offsetWidth||getComputedStyle(button).visibility==='hidden')continue;
       const spot=button.dataset.spot;
       const [x,y]=project(xyz(points[spot]));
       const bounds=button.getBoundingClientRect();
@@ -316,8 +295,11 @@ export function createBody(host,onMove,onFocus){
       ctx.save();ctx.strokeStyle=tone;ctx.fillStyle=tone;
       ctx.globalAlpha=.65;ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(start,endY);ctx.lineTo(start+(x-start)*.38,endY);ctx.lineTo(x,y);ctx.stroke();
-      ctx.globalAlpha=.98;ctx.beginPath();ctx.arc(x,y,3.4,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.56;ctx.beginPath();ctx.arc(x,y,6.8,0,Math.PI*2);ctx.stroke();ctx.restore();
+      if(spot!=='mouth'){
+        ctx.globalAlpha=.98;ctx.beginPath();ctx.arc(x,y,3.4,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=.56;ctx.beginPath();ctx.arc(x,y,6.8,0,Math.PI*2);ctx.stroke();
+      }
+      ctx.restore();
     }
   }
   function render(){
@@ -348,13 +330,13 @@ export function createBody(host,onMove,onFocus){
       }
     }
     for(const move of moves)move(state);
-    parts.hands.visible=state.hands&&Math.cos(pose.yaw)>-.24;
+    parts.hands.visible=state.hands&&state.reach>.7&&Math.cos(pose.yaw)>-.24;
     base.updateMatrixWorld();organs.updateMatrixWorld();
     if(gl){
       gl.clear();gl.render(base,camera);
       gl.clearDepth();gl.render(organs,camera);
     }else cpu.render(skins,[...internals,parts.hands].filter(m=>m.visible),camera);
-    annotate();
+    jaw.magnify(state);annotate();
   }
   function schedule(){
     if(!queued){queued=true;requestAnimationFrame(render);}

@@ -495,3 +495,45 @@ dialog summary{cursor:pointer;color:#f4f1ff;font-weight:630}
 @media(max-width:360px){
   [data-monitor=on] .model .spot.flank{right:14%}
 }
+
+/* In the two-note view the lip close-up shares geometry with the 3D face. */
+.model .spot.jaw{display:none}
+[data-paired=true][data-focus=mouth][data-labels=on] .model[data-ready] .spot.oral{display:flex;top:3%;right:2%;left:auto}
+@media(max-width:690px){
+  [data-paired=true][data-focus=mouth][data-labels=on] .model[data-ready] .spot.oral{top:auto;bottom:1%;left:3%;right:auto}
+}
+[data-mode=practice]:is([data-focus=body],[data-focus=whole]) .model .larynx{display:none}
+[data-mode=practice]:is([data-focus=body],[data-focus=whole]) .model[data-ready] .spot.jaw{
+  display:flex;--accent:#ffc0c9;top:4%;left:3%;width:min(29cqw,16vh);max-width:32cqw
+}
+.model .jaw .loop{background:#151b30}
+.model .jaw small{width:125%}
+[data-labels=off][data-mode=practice] .compare-caption{visibility:hidden}
+[data-labels=off][data-mode=practice] .jaw :is(strong,small){display:none}
+.waiting .model{opacity:.54}
+.waiting .spot{visibility:hidden}
+.practice-actions{display:flex;gap:8px}
+[data-mode=practice] .play{min-width:116px;padding-inline:13px;white-space:nowrap;font-size:15px;gap:5px}
+#high-run{background:#73e5cd;color:#0a2727}
+#high-run:hover{background:#98f2dc!important;color:#071e1f!important}
+@media(min-width:691px) and (max-width:1160px){
+  [data-mode=practice] .player{padding-inline:12px;gap:10px}
+  [data-mode=practice] .play{min-width:98px;padding-inline:8px;font-size:14px}
+  [data-mode=practice] .play svg{width:15px}
+  [data-mode=practice] .options{gap:1px}
+}
+@media(max-width:690px){
+  .practice-actions .play{flex:1}
+  [data-mode=practice] .player{padding-inline:9px;gap:8px}
+  [data-mode=practice] .practice-actions{gap:5px}
+  [data-mode=practice] .play{min-width:0;padding-inline:3px;font-size:14px;gap:3px}
+  [data-mode=practice] .play svg{width:15px}
+  [data-mode=practice] .options{gap:0}
+  [data-mode=practice] .options>*{min-width:0;width:33px}
+  [data-mode=practice]:is([data-focus=body],[data-focus=whole]) .model[data-ready] .spot.jaw{width:30cqw;top:3%;left:2%}
+}
+@media(max-width:360px){
+  [data-mode=practice] .play{font-size:13px}
+  [data-mode=practice] .player{padding-inline:6px;gap:6px}
+  [data-mode=practice] .options>*{width:31px}
+}

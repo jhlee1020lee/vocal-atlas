@@ -94,7 +94,7 @@ export function createMouth(container) {
   container.append(svg);
 
   function draw(pose, seal) {
-    const {jaw, gap, round, root, x, y} = pose;
+    const {jaw, gap, round, root, x, y, contact} = pose;
     const retreat = jaw * .42;
     const tip = 199 - retreat;
     const tipY = 117 + jaw;
@@ -103,12 +103,21 @@ export function createMouth(container) {
     const lipY = 108 + gap;
     const chin = 232 - retreat;
     const palate = 71 - 28 * seal;
+    // In a hum the inner edge of the lower lip follows the upper lip. Keep
+    // the teeth apart and stop the oral airway at their shared lip contour.
+    const lipEnd = lower - 5 + contact * (crest - lower + 3);
+    const lipHeight = lipY + contact * (107 - lipY);
+    const meet = lower - 17 + contact * (240 - lower);
+    const meetY = lipY + 3 + contact * (98 - lipY);
+    const curve = lower - 10 + contact * (crest + 2 - lower);
+    const curveY = lipY + contact * (109 - lipY);
+    const exit = crest + 16 - contact * 37;
 
     // The fixed maxilla frames the mobile lower incisor, chin and lower lip.
     path('face', `M18 -5 H200 C214 14 237 32 261 43 Q275 54 261 62 Q255 65 239 66 Q231 70 232 82 L232 96 L215 98 L${tip+10} ${tipY+9} L${lower-6} ${lipY+9} Q${chin-9} ${lipY+17} ${chin} ${142+jaw} C${chin+13} ${162+jaw} ${chin-1} ${179+jaw} ${chin-19} ${180+jaw} Q147 ${180+jaw} 137 208 Q128 221 132 252 H21 C15 209 14 174 9 136 Q-1 58 18 -5Z`);
     parts.mandible.setAttribute('transform', `translate(${-retreat} ${jaw}) rotate(${jaw*.32} 208 113)`);
     path('floor', `M94 174 Q95 193 112 191 Q155 ${180+jaw*.4} ${tip-3} ${153+jaw} L${tip+9} ${tipY+11} L${tip-4} ${tipY+4} Q143 ${y+14} 104 159Z`);
-    path('lumen', `M45 252 Q39 194 45 128 Q45 102 43 73 Q54 87 89 73 L158 60 L209 83 L222 99 L${crest} 106 Q${crest+14} 107 ${crest+16} 103 L${crest+16} ${lipY+5} Q${lower+7} ${lipY} ${lower-5} ${lipY+1} C${lower-16} ${lipY+1} ${tip+26} ${tipY+3} ${tip+15} ${tipY+6} L${tip} ${tipY+6} L108 161 L84 184 Q92 213 92 252Z`);
+    path('lumen', `M45 252 Q39 194 45 128 Q45 102 43 73 Q54 87 89 73 L158 60 L209 83 L222 99 L${exit} 105 L${exit} ${lipHeight+3} Q${curve} ${curveY+1} ${meet} ${meetY+1} Q${tip+19} ${tipY+3} ${tip+15} ${tipY+6} L${tip} ${tipY+6} L108 161 L84 184 Q92 213 92 252Z`);
     path('velum', `M116 65 C82 61 ${palate} ${73-16*seal} ${palate} ${92-23*seal} Q${palate} ${100-20*seal} ${palate+6} ${106-17*seal} Q${palate+11} ${112-14*seal} ${palate+15} ${103-16*seal} C${palate+20} ${91-13*seal} 92 81 112 77Z`);
 
     const blade = (tip - x) * .45;
@@ -125,19 +134,28 @@ export function createMouth(container) {
     }
     path('fibres', fibres);
     path('top', `M225 82 Q233 78 ${crest-7} 88 C${crest-2} 92 ${crest+5} 104 ${crest-2} 107 Q${crest-8} 109 223 101Z`);
-    path('bottom', `M${tip+15} ${tipY+5} C${tip+26} ${tipY+2} ${lower-16} ${lipY} ${lower-5} ${lipY} C${lower+5} ${lipY} ${lower+3} ${lipY+11} ${lower-8} ${lipY+14} Q${lower-18} ${lipY+18} ${tip+18} ${tipY+16}Z`);
-    path('shine', `M${lower-10} ${lipY+4} Q${lower-6} ${lipY+3} ${lower-3} ${lipY+4} M${crest-8} 93 L${crest-5} 98`);
+    path('bottom', `M${tip+15} ${tipY+5} Q${tip+19} ${tipY+2} ${meet} ${meetY} Q${curve} ${curveY} ${lipEnd} ${lipHeight} C${lipEnd+10} ${lipHeight} ${lower+3} ${lipY+11} ${lower-8} ${lipY+14} Q${lower-18} ${lipY+18} ${tip+18} ${tipY+16}Z`);
+    path('shine', `M${lipEnd-5} ${lipHeight+4} Q${lipEnd-1} ${lipHeight+3} ${lipEnd+2} ${lipHeight+4} M${crest-8} 93 L${crest-5} 98`);
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, current, lastKey = '', transition;
-  function update(vowel, amount = 1, breath = 'sound') {
+  function update(vowel, amount = 1, breath = 'sound', jawScale = 1) {
     const id = vowel?.id || 'a';
-    const t = Math.max(0, Math.min(1, amount));
-    const key = id + '/' + breath + '/' + t.toFixed(3);
+    const t = breath === 'hum' ? 0 : Math.max(0, Math.min(1, amount));
+    const scale = Math.max(.70, Math.min(1.35, jawScale));
+    const key = id + '/' + breath + '/' + t.toFixed(3) + '/' + scale.toFixed(3);
     if (key === lastKey) return;
     const base = breath === 'inhale' ? positions.air : positions.rest;
-    const next = interpolate(base, positions[id] || positions.a, t);
+    const target = positions[id] || positions.a;
+    const next = interpolate(base, target, t);
+    // Only scale the voiced opening. The tip follows the lower incisor, while
+    // the body of the tongue moves less so the vowel remains recognizable.
+    const adjustment = t * target.jaw * (scale - 1);
+    next.jaw += adjustment;
+    next.gap += adjustment;
+    next.y += .58 * adjustment;
+    next.contact = breath === 'hum' || breath === 'sound' ? Math.max(0, 1 - t * 4) : 0;
     next.seal = t;
     const switched = lastKey && !lastKey.startsWith(id + '/');
     if (!lastKey || switched) {
