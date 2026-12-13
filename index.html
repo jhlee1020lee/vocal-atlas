@@ -2,120 +2,185 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101719">
-  <meta name="description" content="내 음역과 부를 음, 한국어 발음을 골라 3D 몸에서 호흡과 성대, 혀의 움직임을 살펴보세요.">
-  <title>Vocal Atlas | 3D 발성 지도</title>
-  <link rel="icon" href="./mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./voice-map.css">
-  <link rel="stylesheet" href="./viewer.css?v=first-lesson">
-  <link rel="stylesheet" href="./lesson.css">
-  <link rel="stylesheet" href="./pitch-compare.css?v=ease">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c101b">
+  <title>Vocal Atlas | 3D 발성 연습</title>
+  <meta name="description" content="부를 음과 모음을 고르고 3D 몸을 따라 노래해 보세요. 들숨부터 첫소리까지 목과 옆구리의 움직임을 나란히 비교할 수 있어요.">
+  <link rel="icon" href="studio-mark.svg">
+  <link rel="preload" href="vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="studio.css?v=studio1">
 </head>
 <body>
-<header class="mast"><div class="shell mast-inner">
-  <a class="brand" href="./"><img src="./mark.svg" alt="" width="32" height="32">Vocal <span>Atlas</span></a>
-  <button class="quiet" id="source-open"><i data-icon="book"></i>자료 출처</button>
-</div></header>
-<main id="atlas" class="shell" data-mode="lesson">
-  <div class="intro"><h1>3D 발성 지도</h1><div class="mode-switch" role="group" aria-label="연습 방법"><button id="mode-lesson" aria-pressed="true">처음 따라 하기</button><button id="mode-compare" aria-pressed="false">두 음 비교</button><button id="mode-explore" aria-pressed="false">자유 탐색</button></div></div>
-  <details id="settings"><summary>음과 발음 설정 <span id="settings-value"></span></summary>
-  <section class="inputs" aria-label="발성 조건">
-    <fieldset class="range-field"><legend>내가 편하게 내는 음역</legend>
-      <div class="input-row"><label class="select-label"><span>낮은 음</span><select id="low" aria-label="편하게 내는 가장 낮은 음"></select></label><span class="to">~</span><label class="select-label"><span>높은 음</span><select id="high" aria-label="편하게 내는 가장 높은 음"></select></label></div>
-      <p class="hint" id="range-hint" aria-live="polite"></p>
-    </fieldset>
-    <fieldset class="note-field"><legend>부를 음</legend>
-      <div class="input-row"><div class="stepper"><button id="down" aria-label="반음 내리기">−</button><select id="note" aria-label="부를 음"></select><button id="up" aria-label="반음 올리기">+</button></div><button class="sound-button" id="hear" aria-label="선택한 음과 모음 듣기" title="선택한 음과 모음 듣기"><i data-icon="volume"></i></button></div>
-      <p class="hint" id="band" aria-live="polite"></p>
-    </fieldset>
-    <fieldset class="speech-field"><legend>발음</legend>
-      <div class="vowels" id="vowels" aria-label="모음 고르기"></div>
-      <details id="syllable-settings"><summary>한글 한 음절 입력</summary>
-        <form id="syllable-form"><label for="syllable">부를 글자</label><input id="syllable" type="text" autocomplete="off" placeholder="예: 강" aria-describedby="syllable-error"><button>적용</button></form><p class="hint" id="syllable-error" aria-live="polite"></p>
-      </details>
-    </fieldset>
-  </section>
-  </details>
-  <section id="pitch-compare" aria-label="같은 발음으로 두 음 비교" hidden>
-    <div class="compare-heading"><h2 id="compare-title"></h2><label>발음 <select id="compare-vowel" aria-label="두 음에 공통으로 쓸 발음"></select></label></div>
-    <div class="compare-toolbar">
-      <div class="views" role="group" aria-label="비교할 부위"><button data-area="practice" aria-pressed="true">높은 음 따라 하기</button><button data-area="ease" aria-pressed="false">같은 음에서 목 조임 비교</button><button data-area="voice" aria-pressed="false">성대 진동</button><button data-area="mouth" aria-pressed="false">모음과 턱</button><button data-area="torso" aria-pressed="false">호흡 보기</button></div>
-      <div class="views" role="group" aria-label="비교할 호흡 단계"><button data-pair-phase="inhale" aria-pressed="false">들숨</button><button data-pair-phase="sound" aria-pressed="true">발성</button></div>
-    </div>
-    <p id="compare-error" role="status" hidden></p>
-    <section class="ease-controls" aria-label="같은 음의 두 발성">
-      <div class="ease-target"><label for="ease-note">두 몸이 낼 음</label><select id="ease-note"></select><button id="ease-hear" aria-pressed="false">기준음 듣기</button></div>
-      <p class="ease-instruction">왼쪽은 눈으로만 보세요. 오른쪽처럼 편한 크기로 ‘아’를 1~2초 내며, 첫소리에 이를 악물거나 목으로 밀게 되는지 느껴 보세요.</p>
-      <div class="ease-focus" role="group" aria-label="비교할 위치"><button data-ease-focus="body">상체</button><button data-ease-focus="throat">목 안 확대</button><button data-ease-focus="flank">옆구리 확대</button></div>
-      <p id="ease-guide"></p>
-      <div class="ease-playback"><button id="ease-play" aria-pressed="false">비교 재생</button><input type="range" id="ease-time" min="0" max="6" step=".01" value="3" aria-label="두 모형의 공통 시점"><span id="ease-phase"></span>
-        <div role="group" aria-label="바로 볼 시점"><button data-ease-step=".85">들숨</button><button data-ease-step="1.85">첫소리</button><button data-ease-step="3.2">음 유지</button><button data-ease-step="5.7">소리 놓기</button></div>
-      </div>
-    </section>
-    <section class="practice-controls" aria-label="높은 음 연습">
-      <div class="practice-steps" role="group" aria-label="연습 단계"><button data-practice-step="0">숨 준비</button><button data-practice-step="1">낮게 시작</button><button data-practice-step="2">음 올리기</button><button data-practice-step="3">유지</button></div>
-      <div class="practice-prompt" aria-live="polite"><strong id="practice-step"></strong><p id="practice-cue"></p></div>
-      <div class="practice-actions"><button id="practice-play" aria-pressed="false">따라 하기</button><button id="practice-audio" aria-pressed="true">예시음 켜짐</button><input type="range" id="practice-time" aria-label="높은 음 연습 시점" min="0" max="6.5" step=".01" value="0"><span id="practice-clock">0.0초</span><button id="practice-closer">간격을 온음으로 줄이기</button></div>
-      <div class="practice-focus" role="group" aria-label="관찰할 근육"><button data-practice-focus="body">상체</button><button data-practice-focus="neck">목 안 확대</button><button data-practice-focus="flank">옆구리 확대</button></div>
-      <p id="practice-observe"></p>
-    </section>
-    <div class="compare-playback"><button id="compare-play" aria-pressed="false">동작 재생</button><label>동작 위치 <input type="range" id="compare-time" aria-label="두 모형의 공통 동작 위치" min="0" max="1" step=".005" value=".35"></label><button id="compare-reset">시점 초기화</button></div>
-    <div class="compare-pair" id="compare-pair"></div>
-    <section class="ease-feel" aria-label="내 몸에서 확인하기"><h3>내 몸에서는 어떤가요?</h3>
-      <p><b>목과 턱</b> 소리를 시작할 때 턱 밑이 뻣뻣해지거나, 끝까지 목으로 밀어야 하나요? 소리를 놓자마자 힘이 확 풀리는지도 느껴 보세요.</p>
-      <p><b>옆구리</b> 아랫갈비 양옆에 손을 가볍게 얹으세요. 첫소리에 손 아래가 갑자기 굳거나 확 좁아지나요? 숨을 쓰며 서서히 돌아오는 감각과 비교해 보세요.</p>
-      <div class="ease-choices" role="group" aria-label="느낀 감각 고르기"><button data-sensation="neck" aria-pressed="false">목이 조여요</button><button data-sensation="flank" aria-pressed="false">옆구리가 확 굳어요</button><button data-sensation="easy" aria-pressed="false">편하게 이어져요</button><button data-sensation="unsure" aria-pressed="false">잘 모르겠어요</button></div>
-      <p id="ease-response" role="status"></p>
-      <details><summary>모형과 내 몸을 비교할 때</summary><p>확대창은 성대 위의 분홍빛 주름이 안으로 모이는 한 가지 예를 그린 3D 모식도예요. 밝은색 성대는 양쪽에서 같은 속도로 진동해요. 건강한 발성에서도 위쪽 주름 사이가 좁아질 수 있어요. 옆구리의 움직임만으로 목 안이 얼마나 조였는지 알 수는 없어요.</p><p>아프면 소리를 멈추세요. 쉰 목소리나 통증이 반복되면 이비인후과에서 상담받으세요.</p></details>
-    </section>
-    <p class="practice-anatomy-note">음높이를 바꾸면 목 안 근육이 저절로 성대의 길이와 장력을 조절해요. 목 바깥은 편하게 두세요. 모형은 움직임을 알아보기 쉽게 키웠어요. 옆구리가 움직이는 폭과 느껴지는 힘은 사람마다 달라요.</p>
-    <details class="compare-reading"><summary>그림 읽는 법</summary><p id="compare-help"></p><p>동그란 확대창은 목 안을 위에서 본 모습이에요. 성대가 한 번 여닫힐 때마다 아래 그래프에 봉우리 하나를 그렸어요. 두 그래프는 같은 시간을 나타내고, 확대창은 실제 진동을 <span id="compare-speed">1/300</span> 속도로 보여 줘요.</p><p>손 그림은 옆구리에 가볍게 손을 얹어 숨을 느껴 볼 자리예요. 화살표는 옆구리가 움직이는 방향이에요. 성대 길이와 몸의 움직임은 원리를 보여 주기 위해 단순화했어요.</p></details>
-  </section>
-  <div class="desk">
-    <section id="lesson-panel" class="lesson-panel" aria-label="단계별 발성 연습">
-      <div class="lesson-progress" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div aria-live="polite" aria-atomic="true"><p id="lesson-step"></p><h2 id="lesson-title"></h2><p id="lesson-action"></p><p id="lesson-check"></p></div>
-      <div id="lesson-compare" hidden><div class="compare-label">같은 음에서 모음 바꾸기</div><div class="vowels" id="lesson-vowels" aria-label="비교할 모음"></div></div>
-      <div class="lesson-actions"><button id="lesson-next"></button><button id="lesson-again" hidden>동작 다시 보기</button><button id="lesson-tone" hidden><i data-icon="volume"></i>예시 음 듣기</button></div>
-      <button id="lesson-back" hidden>이전 단계</button>
-    </section>
-    <section class="model-panel" aria-label="회전하는 3D 인체와 호흡">
-      <div class="map-key"><div class="map-context"><strong id="model-note"></strong><span id="model-phase"></span></div><div class="effort-key" aria-label="몸 위 표시의 뜻"><span data-kind="engage"><i></i>해 볼 동작</span><span data-kind="release"><i></i>힘 빼기</span><span data-kind="motion"><i></i>몸의 움직임</span></div></div>
-      <div class="transport"><div class="phase-line"><div class="phase-tabs" aria-label="호흡 단계"><button data-phase="inhale">들숨</button><button data-phase="sound">발성</button><button data-phase="rest">쉬기</button></div><div class="motion-tools"><button id="slow" title="절반 속도로 보기" aria-pressed="false">0.5배속</button><button id="play" class="play-button"><i data-icon="play"></i><span>반복 재생</span></button></div></div>
-        <label class="motion-scrub"><span>동작 위치</span><input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="호흡 동작 시점"><output id="clock">0.0초</output></label></div>
-      <p class="model-feel"><strong>느낌</strong><span id="feel-now"></span></p>
-      <div class="stage">
-        <div class="lesson-stage-head"><span id="lesson-marker"></span><div id="lesson-views" class="views" aria-label="발성 때 볼 부위" hidden><button data-lesson-view="mouth">입 모양</button><button data-lesson-view="torso">날숨</button></div></div>
-        <div class="stage-head"><div class="views framing" aria-label="확대할 부위"><button data-frame="torso" aria-pressed="true">호흡근</button><button data-frame="mouth" aria-pressed="false">입과 성대</button><button data-frame="body" aria-pressed="false">전신</button></div>
-          <div class="views" aria-label="보는 방향"><button data-view="front" aria-pressed="true">정면</button><button data-view="side" aria-pressed="false">옆면</button><button data-view="back" aria-pressed="false">뒷면</button></div>
-        </div>
-        <div id="viewport" tabindex="0" aria-label="3D 인체. 드래그하거나 좌우 방향키로 회전하고 더하기와 빼기 키로 확대하거나 축소하세요."></div>
-        <figure id="lesson-cutaway" hidden><figcaption>입 안 단면 <span>청록색은 혀</span></figcaption></figure>
-        <div class="effort-insight" id="effort-insight" hidden><button id="dismiss-cue" aria-label="부위 설명 닫기"><i data-icon="x"></i></button><strong id="insight-title"></strong><p id="insight-text"></p></div>
-        <div class="stage-foot"><span><i data-icon="orbit"></i>드래그로 회전</span><div class="camera"><button id="zoom-in" aria-label="확대" title="확대"><i data-icon="plus"></i></button><button id="zoom-out" aria-label="축소" title="축소"><i data-icon="minus"></i></button><button id="reset" aria-label="전신으로 돌아가기" title="전신으로 돌아가기"><i data-icon="reset"></i></button></div><button id="show-layers" aria-pressed="true"><i data-icon="layers"></i>힘 표시</button></div>
-      </div>
-      <div class="flow-key"><span class="flow-bead" aria-hidden="true"></span><span id="phase-caption"></span></div>
-      <div class="motion-legend"><span class="touch-key"><i class="legend-touch" aria-hidden="true">◎</i>손을 댈 곳</span><span><i class="legend-arrow" aria-hidden="true">↗</i>몸의 이동 방향</span><span><i class="legend-dots" aria-hidden="true">● ●</i>공기의 흐름</span><span><i class="legend-dash" aria-hidden="true"></i>시작할 때 횡격막</span></div>
-    </section>
-    <section class="readout" aria-label="선택한 발성의 몸 안내">
-      <div class="read-head"><div class="chosen"><h2 id="selection"></h2><span id="frequency"></span></div><p id="summary"></p></div>
-      <div class="sense-card"><h3>몸으로 느껴보기</h3><strong id="sense-main"></strong><p id="sense-check"></p><p id="sense-mouth"></p></div>
-      <div id="body-cues"></div>
-      <div class="release"><i data-icon="bulb"></i><p id="release"></p></div>
-      <details id="anatomy-detail" class="detail"><summary>부위별로 자세히 보기</summary>
-        <div class="parts" id="parts" aria-label="자세히 볼 부위"></div><h3 id="part-name"></h3><p id="part-action"></p><p id="part-practice"></p><button class="link-button" id="look-at">모형에서 확대</button>
-      </details>
-    </section>
-    <section class="articulation" aria-label="현재 발음의 입 안 단면">
-      <div class="tract-title"><i data-icon="mouth"></i><h2 id="tract-title"></h2></div>
-      <div class="tract-contents"><div id="tract"></div><div><strong id="oral-title"></strong><p id="oral-notes"></p><p id="syllable-cue" hidden></p></div></div>
-    </section>
+<header class="mast">
+  <a class="brand" href="./" aria-label="Vocal Atlas 홈"><img src="studio-mark.svg" width="39" height="39" alt="">Vocal Atlas</a>
+  <nav aria-label="연습 방법">
+    <button data-mode="solo">발성 연습</button>
+    <button data-mode="practice">두 음 비교</button>
+    <button data-mode="ease">목 조임 비교</button>
+  </nav>
+  <div class="my-tools">
+    <button id="range-open" class="outline"><i data-icon="range"></i>내 음역<span id="range-label"></span></button>
+    <button class="icon" id="help-open" aria-label="사용법과 참고 자료" title="사용법과 참고 자료"><i data-icon="help"></i></button>
   </div>
+</header>
+<main>
+  <section class="workspace" aria-label="발성 동작">
+    <div class="stage">
+      <div class="bar">
+        <div class="views" role="group" aria-label="확대할 부위">
+          <button data-focus="body">상체</button>
+          <button data-focus="whole">전신</button>
+          <button data-focus="mouth">입 안</button>
+          <button data-focus="neck">목 안</button>
+          <button data-focus="flank">옆구리</button>
+        </div>
+        <div class="layers">
+          <button id="hands" class="icon" aria-label="아랫갈비에 손 얹기" title="아랫갈비에 손 얹기" aria-pressed="false"><i data-icon="hand"></i></button>
+          <button id="layers" class="icon" aria-label="폐와 횡격막 보기" title="폐와 횡격막 보기" aria-pressed="true"><i data-icon="layers"></i></button>
+          <button id="labels" class="icon" aria-label="몸 위의 설명 보기" title="몸 위의 설명 보기" aria-pressed="true"><i data-icon="labels"></i></button>
+          <button id="flow" class="icon" aria-label="공기 흐름 보기" title="공기 흐름 보기" aria-pressed="true"><i data-icon="wind"></i></button>
+        </div>
+      </div>
+      <div id="bodies"></div>
+      <button id="larynx-view" class="outline">후두 근육 확대</button>
+      <div class="mobile-cue" hidden><span></span></div>
+      <div class="camera">
+        <button class="icon" id="zoom-in" aria-label="확대" title="확대"><i data-icon="plus"></i></button>
+        <button class="icon" id="zoom-out" aria-label="축소" title="축소"><i data-icon="minus"></i></button>
+        <button class="icon" id="reset" aria-label="시점 초기화" title="시점 초기화"><i data-icon="reset"></i></button>
+      </div>
+      <div class="stage-footer"><span class="rotate"><i data-icon="rotate"></i>드래그해서 회전</span>
+        <span class="legend"><span class="strain">조임</span><span>힘 풀기</span><span>호흡 조절</span><span>횡격막</span></span>
+      </div>
+    </div>
+    <div class="player">
+      <button id="play" class="play"><i data-icon="play"></i><span>따라 하기</span></button>
+      <div class="transport">
+        <div class="track"><div id="segments"></div><input id="seek" type="range" aria-label="연습 시점" min="0" max="6" step=".01" value="0"></div>
+        <div id="steps" role="group" aria-label="단계별로 보기"></div>
+      </div>
+      <div class="options">
+        <button id="speed" title="재생 속도" aria-label="재생 속도">1×</button>
+        <button class="icon" id="repeat" aria-label="반복 재생" aria-pressed="false" title="반복 재생"><i data-icon="repeat"></i></button>
+        <button class="icon" id="mute" aria-label="예시음 함께 듣기" aria-pressed="true" title="예시음 함께 듣기"><i data-icon="volume"></i></button>
+      </div>
+    </div>
+    <div id="finish" hidden>
+      <button id="review"><i data-icon="reset"></i>첫소리 다시 보기</button>
+      <button id="review-feel"><i data-icon="hand"></i>내 느낌 확인</button>
+    </div>
+  </section>
+  <aside aria-label="음과 발음 선택">
+    <section class="pitch">
+      <div class="row"><h1 id="pitch-heading">연습할 음</h1><button class="text-btn" id="monitor-open"><i data-icon="mic"></i>내 음 확인</button></div>
+      <div id="notes"></div>
+      <div id="monitor-panel" hidden>
+        <div id="monitor"></div>
+        <small>음높이를 확인하는 동안 예시음은 꺼져요. 목의 힘은 직접 느껴 보세요.</small>
+      </div>
+      <div id="keys" aria-label="피아노 건반" role="group"></div>
+      <div class="row keyboard-info"><span id="piano-label"></span><span id="band"></span></div>
+    </section>
+    <section class="vowel-section">
+      <div class="row"><h2>발음</h2><button class="text-btn" id="spell-open"><i data-icon="pencil"></i><span>한 글자 입력</span></button></div>
+      <div id="vowels" role="group" aria-label="모음"></div>
+      <p id="spell-cue" hidden></p>
+    </section>
+    <section class="training">
+      <div id="methods" role="group" aria-label="소리 시작 방법"><button data-method="direct">바로 부르기</button><button data-method="hum">허밍으로 시작</button></div>
+      <div class="coaching">
+        <div class="eyebrow"><i data-icon="pulse"></i><span id="phase-name">따라 하기</span></div>
+        <h2 id="prompt"></h2>
+        <p id="instruction"></p>
+        <button id="relief" class="text-btn" hidden></button>
+      </div>
+      <button id="check-open" class="outline"><i data-icon="hand"></i><span>내 몸의 느낌 확인하기</span><i data-icon="chevron"></i></button>
+    </section>
+  </aside>
 </main>
-<footer class="shell"><p>움직이는 방향이 잘 보이도록 동작의 폭을 키우고 성대 진동을 느리게 표현했어요. 몸에서 느끼는 감각과 움직임의 크기는 사람마다 달라요.</p><span>Vocal Atlas</span></footer>
-<dialog id="sources"><div class="dialog-title"><h2>참고 자료와 모형 출처</h2><button id="close" aria-label="닫기"><i data-icon="x"></i></button></div><ul id="source-list"></ul></dialog>
-<noscript>3D 발성 지도를 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
-<script src="./voice-map.js?v=ease" type="module"></script>
+<template id="body-template">
+  <article class="body">
+    <div class="paired-title"><strong></strong><span></span></div>
+    <div class="model">
+      <canvas class="body-mesh" tabindex="0" aria-label="회전 가능한 3D 모형"></canvas>
+      <canvas class="projection" aria-hidden="true"></canvas>
+      <div class="loading" role="status">3D 몸을 불러오는 중</div>
+      <button class="spot lens larynx" data-spot="neck">
+        <span class="loop"><canvas class="folds" aria-hidden="true"></canvas></span>
+        <strong>성대</strong><small></small>
+      </button>
+      <button class="spot lens oral" data-spot="mouth">
+        <span class="loop"><span class="section-mouth"></span></span>
+        <strong>혀와 턱</strong><small></small>
+      </button>
+      <button class="spot label outside" data-spot="outer"><strong>목 바깥</strong><small></small></button>
+      <button class="spot label cricothyroid" data-spot="larynx"><strong>윤상갑상근</strong><small></small></button>
+      <button class="spot label dome" data-spot="diaphragm"><strong>횡격막</strong><small></small></button>
+      <button class="spot label flank" data-spot="flank"><strong>옆구리</strong><small></small></button>
+      <div class="detail-caption"></div>
+    </div>
+    <div class="compare-caption"></div>
+  </article>
+</template>
+<dialog id="range-dialog" aria-labelledby="range-title">
+  <form id="range-form">
+    <div class="row"><h2 id="range-title">내가 편하게 낼 수 있는 음역</h2><button type="button" data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+    <p>목에 힘을 주지 않고 짧게 부를 수 있는 가장 낮은 음과 높은 음을 골라 주세요. 모르면 예시 음역으로 시작해도 돼요.</p>
+    <div class="range-fields"><label>가장 낮은 음<select id="low"></select></label><label>가장 높은 음<select id="high"></select></label></div>
+    <p id="range-error" role="alert"></p>
+    <div class="actions"><button type="button" class="outline" id="example">예시 음역</button><button class="primary">적용하기</button></div>
+  </form>
+</dialog>
+<dialog id="spell-dialog" aria-labelledby="spell-title">
+  <form id="spell-form">
+    <div class="row"><h2 id="spell-title">한글 한 글자 연습</h2><button type="button" data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+    <p>‘나’, ‘빛’, ‘꿈’처럼 노래에서 어려운 한 글자를 적어 보세요. 입 모양과 예시음은 길게 부르는 모음에 맞춰져요.</p>
+    <input id="spell" type="text" required aria-label="한글 한 글자" autocomplete="off" placeholder="예) 나">
+    <p id="spell-error" role="alert"></p>
+    <button class="primary">이 글자로 연습</button>
+  </form>
+</dialog>
+<dialog id="check-dialog" aria-labelledby="check-title">
+  <div class="row"><h2 id="check-title">어떤 느낌이 들었나요?</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>아랫갈비 양옆에 손을 살짝 얹어 보세요. 소리를 시작할 때와 놓을 때의 차이를 떠올려 보세요.</p>
+  <div id="feelings">
+    <button data-feel="neck">이를 악물거나 목으로 밀었어요</button>
+    <button data-feel="side">첫소리에 옆구리가 확 굳었어요</button>
+    <button data-feel="unsure">잘 모르겠어요</button>
+    <button data-feel="easy">편하게 이어졌어요</button>
+  </div>
+  <p id="feedback" role="status"></p>
+  <div id="comfort" hidden>
+    <label for="easy-pitch">말하듯 편하게 낼 음</label>
+    <select id="easy-pitch"></select>
+    <button id="easy-listen" class="icon" aria-label="편한 음 미리 듣기"><i data-icon="volume"></i></button>
+  </div>
+  <button id="retry" class="primary" hidden></button>
+  <small>통증이 느껴지면 멈추세요. 아프거나 목이 쉬는 일이 반복되면 이비인후과에 상담하세요.</small>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="row"><h2 id="help-title">3D 몸을 보며 따라 하기</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>편한 음을 고르고 건반이나 스피커를 누르면 합성한 모음이 들려요. ‘따라 하기’를 누르고 들숨에 아랫갈비 양옆이 벌어지는지 느껴 보세요. 첫소리부터 편한 크기로 짧게 이어요.</p>
+  <p>부위 이름을 누르면 확대돼요. 드래그나 방향키로 돌리고 두 손가락이나 확대 버튼으로 크기를 바꾸세요. 아래 단계 이름을 누르면 그 장면에서 멈춰요.</p>
+  <details open><summary>두 몸을 비교할 때</summary>
+    <p>두 음 비교에서는 왼쪽 음을 먼저 듣고 오른쪽 음을 들어 보세요. 성대의 길이와 두께 변화는 보기 쉽게 과장했어요. 음이 오른다고 배에 더 힘을 줄 필요는 없어요.</p>
+    <p>목 조임 비교의 왼쪽은 눈으로만 보세요. 목 바깥이 긴장하고 성대 위쪽 주름이 모이는 한 가지 예예요. 건강한 가수에게도 주름이 가까워질 수 있어요. 옆구리 움직임도 사람마다 달라요.</p>
+  </details>
+  <details><summary>모형과 연습의 근거</summary>
+    <p>호흡과 근육의 움직임은 학습용 예시예요. 색은 살펴볼 부위와 동작을 나타내요. 모형으로 실제 근육에 들어간 힘을 측정할 수는 없어요. 흰 성대의 진동은 느리게 재생해요.</p>
+    <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">케임브리지 대학병원 허밍 연습</a>
+    <a href="https://www.cuh.nhs.uk/patient-information/breathing-exercises/">케임브리지 대학병원 호흡 연습</a>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/27882556/">음높이와 후두 연골의 움직임</a>
+    <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4861272/">가수의 호흡과 복벽 움직임</a>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/23877891/">건강한 가수의 성대 위 주름</a>
+    <a href="https://www.hopkinsmedicine.org/health/conditions-and-diseases/muscle-tension-dysphonia">존스홉킨스 음성센터의 목 긴장 안내</a>
+    <a href="https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART003106062">한국어 모음을 낼 때의 혀 모양</a>
+    <a href="assets/ANATOMY-LICENSE.txt">인체 모형 원본과 가공 내역 © BodyParts3D, The Database Center for Life Science</a>
+    <a href="vendor/three-LICENSE.txt">Three.js</a><a href="vendor/Pretendard-LICENSE.txt">Pretendard</a>
+  </details>
+  <a href="classic.html">이전 발성 지도 열기</a>
+</dialog>
+<div id="notice" role="status"></div>
+<script type="module" src="./studio.js?v=studio1"></script>
 </body>
 </html>

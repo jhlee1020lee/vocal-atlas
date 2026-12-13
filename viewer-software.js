@@ -79,7 +79,10 @@ export function createSoftwareRenderer(canvas) {
       for (const part of parts) if (part.visible) paint(part,camera,1);
       if (overlay.length) {
         depth.fill(Infinity);
-        for (const part of overlay) paint(part,camera,part.material.opacity);
+        for (const part of overlay) {
+          if (part.userData.separateDepth) depth.fill(Infinity);
+          paint(part,camera,part.material.opacity);
+        }
       }
       ctx.putImageData(pixels,0,0);
     }
