@@ -1,13 +1,15 @@
 import * as T from './vendor/three.module.min.js';
 import {loadAtlas} from './viewer-model.js';
-import {createSoftwareRenderer} from './viewer-software.js?v=studio1';
+import {createSoftwareRenderer} from './viewer-software.js?v=relax1';
 import {splitEffortMuscles, splitPracticeParts} from './effort-meshes.js?v=muscle';
 import {bindSkinMotion} from './skin-motion.js';
 import {bindPracticeDeformation} from './practice-anatomy.js?v=ease';
 import {bindOuterTension, createEaseCutaway} from './ease-anatomy.js';
 import {diaphragmDrop} from './breath-motion.js?v=body-lens';
 import {bindHands} from './studio-hands.js?v=learn1';
-import {bindJaw,aperture} from './studio-jaw.js?v=lift1';
+import {bindJaw,aperture} from './studio-jaw.js?v=relax1';
+import {bindShoulders} from './studio-shoulders.js?v=relax1';
+import {bindTouch} from './studio-touch.js?v=relax1';
 
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 const xyz = ([x,y,z]) => new T.Vector3(x,y,z);
@@ -87,7 +89,14 @@ function tissue(color,opacity,edge,striation,software){
     vertexShader:`
       varying vec3 n;
       varying vec3 p;
+      #ifdef TOUCH
+        attribute vec2 touchMask;
+        varying vec2 region;
+      #endif
       void main(){
+        #ifdef TOUCH
+          region=touchMask;
+        #endif
         n=normalMatrix*normal;
         p=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -95,6 +104,11 @@ function tissue(color,opacity,edge,striation,software){
     fragmentShader:`
       varying vec3 n;
       varying vec3 p;
+      #ifdef TOUCH
+        varying vec2 region;
+        uniform float reach;
+        uniform vec3 shoulder;
+      #endif
       uniform vec3 tint;
       uniform float alpha,edge,fiber;
       void main(){
@@ -104,7 +118,12 @@ function tissue(color,opacity,edge,striation,software){
         float fill=max(dot(N,normalize(vec3(.8,.25,.45))),0.);
         float spec=pow(max(dot(N,normalize(vec3(-.45,.6,1.))),0.),20.);
         float lines=sin(1160.*(abs(p.x)-.85*p.y+.18*p.z)+1.6*sin(p.y*92.));
-        vec3 c=tint*(.45+.55*key+.23*fill+fiber*.055*lines);
+        vec3 color=tint;
+        #ifdef TOUCH
+          color=mix(color,vec3(.76,.77,1.),region.x*reach);
+          color=mix(color,shoulder,region.y*reach);
+        #endif
+        vec3 c=color*(.45+.55*key+.23*fill+fiber*.055*lines);
         c+=edge*(vec3(.22,.46,.67)*rim+vec3(.10,.12,.16)*spec);
         c+=edge*vec3(.12,.1,.25)*pow(max(0.,N.x),4.);
         gl_FragColor=vec4(c,alpha);
@@ -146,6 +165,8 @@ export function createBody(host,onMove,onFocus){
   const {gl,cpu}=makeRenderer(canvas);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.01,12);
   const base=new T.Scene(),organs=new T.Scene(),skins=[],internals=[],parts={},moves=[];
+  const shoulders=[];
+  let touch;
   const projected=new T.Vector3();
   let jaw,width=0,height=0,ready=false,queued=false;
   let pose=defaultPose('body'),focus='body',state,previousColor='';
@@ -154,7 +175,16 @@ export function createBody(host,onMove,onFocus){
   function add(shapes,[name,color,opacity,edge,fiber=0],index){
     const geometry=shapes.get(name).clone();
     if(['skin_head','external-oblique','effort-neck','effort-jaw','rib_bones','diaphragm','abdomen'].includes(name))soften(geometry);
+    if(host.id==='tutor'){
+      const shrug=bindShoulders(name,geometry);
+      if(shrug)shoulders.push(shrug);
+      if(name==='skin_body')touch=bindTouch(geometry);
+    }
     const mesh=new T.Mesh(geometry,tissue(color,opacity,edge,fiber,cpu));
+    if(gl&&geometry.attributes.touchMask){
+      mesh.material.defines.TOUCH=1;
+      Object.assign(mesh.material.uniforms,{reach:{value:0},shoulder:{value:new T.Color()}});
+    }
     mesh.name=name;mesh.renderOrder=index;parts[name]=mesh;
     if(name==='diaphragm'||name==='bronchi'||name==='folds'){
       mesh.onBeforeRender=renderer=>renderer.clearDepth();
@@ -184,7 +214,7 @@ export function createBody(host,onMove,onFocus){
       const tense=bindOuterTension(name,geometry);
       if(tense)moves.push(s=>tense(s.load));
       if(name==='effort-jaw')moves.push(s=>{
-        const angle=.103*aperture(s);
+        const angle=.103*(aperture(s)+.2*(s.jawSlack||0));
         mesh.rotation.x=angle;
         mesh.position.set(0,1.578*(1-Math.cos(angle))-.012*Math.sin(angle),
           -.012*(1-Math.cos(angle))-1.578*Math.sin(angle));
@@ -331,7 +361,7 @@ export function createBody(host,onMove,onFocus){
         if(!state.inside&&mesh.name==='external-oblique'&&focus==='neck')mesh.visible=false;
         if(state.lesson){
           const ribs=mesh.name==='rib_bones',side=mesh.name==='external-oblique';
-          if(!state.inside)mesh.visible=state.lesson!=='voice'&&(side||ribs);
+          if(!state.inside)mesh.visible=['breathing','together'].includes(state.lesson)&&(side||ribs);
           if(ribs||side){
             const clear=state.inside;
             const intensity=state.lesson==='together'?.62:1;
@@ -346,7 +376,21 @@ export function createBody(host,onMove,onFocus){
         }
       }
     }
+    // The skin is shared by all poses. Unwind the last frame in reverse
+    // order before running the cached breath, jaw and arm updates again.
+    touch?.reset();
+    for(const shrug of shoulders)shrug.reset();
     for(const move of moves)move(state);
+    if(state.lift)for(const shrug of shoulders)shrug(state.lift);
+    if(state.touch)touch(state.touch,state.lift);
+    if(touch){
+      const skin=parts.skin_body,reach=state.shoulderCue||Math.min((state.touch||0)*2,1);
+      const lift=state.lift||0,r=.31+.69*lift,g=.85-.22*lift,b=.76-.31*lift;
+      if(gl){
+        skin.material.uniforms.reach.value=reach;
+        skin.material.uniforms.shoulder.value.setRGB(r,g,b);
+      }else skin.userData.touch=reach?{reach,r,g,b}:null;
+    }
     parts.hands.visible=state.hands&&state.reach>.7&&Math.cos(pose.yaw)>-.24;
     base.updateMatrixWorld();organs.updateMatrixWorld();
     if(gl){

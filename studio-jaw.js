@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {createSoftwareRenderer} from './viewer-software.js?v=studio1';
+import {createSoftwareRenderer} from './viewer-software.js?v=relax1';
 
 const oral={a:1,eo:.79,o:.48,u:.25,eu:.18,i:.16,e:.51};
 const unit=x=>Math.min(1,Math.max(0,x));
@@ -49,11 +49,12 @@ export function bindJaw(head,body,base,skins,canvas,material){
   let last='',seen='',backdrop;
   function pose(s){
     const gap=aperture(s),round=s.open*Number(['o','u'].includes(s.vowel.id));
-    const key=gap.toFixed(3)+'/'+round.toFixed(3);
+    const slack=s.jawSlack||0;
+    const key=gap.toFixed(3)+'/'+round.toFixed(3)+'/'+slack.toFixed(3);
     if(last===key)return;
     last=key;
     for(const v of patch){
-      const angle=.156*gap*v.jaw,cs=Math.cos(angle),sn=Math.sin(angle);
+      const angle=.156*(gap+.2*slack*(1-v.lip))*v.jaw,cs=Math.cos(angle),sn=Math.sin(angle);
       const y=v.y-1.578,z=v.z+.012;
       v.pos.setXYZ(v.i,v.x*(1-.27*round*v.lip),1.578+cs*y-sn*z,
         -.012+sn*y+cs*z+(.007*round-.006)*v.lip);

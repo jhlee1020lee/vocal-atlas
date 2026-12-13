@@ -140,11 +140,11 @@ export function createMouth(container) {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, current, lastKey = '', transition;
-  function update(vowel, amount = 1, breath = 'sound', jawScale = 1) {
+  function update(vowel, amount = 1, breath = 'sound', jawScale = 1, slack = 0) {
     const id = vowel?.id || 'a';
     const t = breath === 'hum' ? 0 : Math.max(0, Math.min(1, amount));
     const scale = Math.max(.70, Math.min(1.35, jawScale));
-    const key = id + '/' + breath + '/' + t.toFixed(3) + '/' + scale.toFixed(3);
+    const key = id + '/' + breath + '/' + t.toFixed(3) + '/' + scale.toFixed(3) + '/' + slack.toFixed(2);
     if (key === lastKey) return;
     const base = breath === 'inhale' ? positions.air : positions.rest;
     const target = positions[id] || positions.a;
@@ -152,9 +152,9 @@ export function createMouth(container) {
     // Only scale the voiced opening. The tip follows the lower incisor, while
     // the body of the tongue moves less so the vowel remains recognizable.
     const adjustment = t * target.jaw * (scale - 1);
-    next.jaw += adjustment;
+    next.jaw += adjustment + 9*slack;
     next.gap += adjustment;
-    next.y += .58 * adjustment;
+    next.y += .58 * adjustment + 5*slack;
     next.contact = breath === 'hum' || breath === 'sound' ? Math.max(0, 1 - t * 4) : 0;
     next.seal = t;
     const switched = lastKey && !lastKey.startsWith(id + '/');

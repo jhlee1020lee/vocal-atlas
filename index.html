@@ -9,7 +9,7 @@
   <link rel="icon" href="studio-mark.svg">
   <link rel="preload" href="vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="studio.css?v=lift1">
-  <link rel="stylesheet" href="studio-learn.css?v=learn1">
+  <link rel="stylesheet" href="studio-learn.css?v=relax1">
 </head>
 <body>
 <header class="mast">
@@ -34,6 +34,7 @@
           <button data-look="auto">따라 보기</button><button data-look="face">얼굴</button><button data-look="side">옆구리</button>
         </div>
         <div>
+          <button id="feel-now" aria-label="소리 없이 목 주변 힘 빼기"><i data-icon="hand"></i>힘 빼기</button>
           <button id="learn-anatomy" class="icon" aria-label="근육과 폐 보기" title="근육과 폐 보기" aria-pressed="false"><i data-icon="layers"></i></button>
           <button id="learn-reset" class="icon" aria-label="시점 초기화" title="시점 초기화"><i data-icon="reset"></i></button>
         </div>
@@ -43,6 +44,7 @@
         <canvas class="projection" aria-hidden="true"></canvas>
         <div class="loading" role="status">3D 몸을 준비하고 있어요</div>
         <button id="jaw-detail" aria-label="얼굴 확대"><canvas class="jaw-zoom" aria-hidden="true"></canvas></button>
+        <div id="teeth-detail" hidden><div></div><span>위아래 이 사이</span></div>
         <div id="melody" hidden>
           <span>음높이</span>
           <svg viewBox="0 0 146 52" aria-hidden="true">
@@ -77,6 +79,14 @@
           <button id="pitch-open" class="text-btn"><i data-icon="range"></i><span></span><i data-icon="chevron"></i></button>
         </div>
         <div class="lesson-goal"><h1 id="learn-title"></h1><p id="learn-intro"></p></div>
+        <ol id="feel-sequence" aria-label="힘 빼기 전후 비교" hidden>
+          <li>평소처럼</li><li>힘 빼기</li><li>한 번 더</li>
+        </ol>
+        <div id="release-tip" hidden>
+          <h2>소리 없이 따라 해요</h2>
+          <p id="release-guide"></p>
+          <button id="hold-shoulders" aria-pressed="false"><i data-icon="hand"></i><span>누르면 어깨 들기, 떼면 툭 놓기</span></button>
+        </div>
         <div id="learn-actions"></div>
         <div id="recordings" hidden>
           <label><span id="now-vowel"></span><select id="learn-vowel" aria-label="연습 모음"></select></label>
@@ -168,7 +178,7 @@
     </div>
     <div id="finish" hidden>
       <button id="review"><i data-icon="reset"></i>첫소리 다시 보기</button>
-      <button id="review-feel"><i data-icon="hand"></i>내 느낌 확인</button>
+      <button id="review-feel"><i data-icon="hand"></i>힘 빼고 다시</button>
     </div>
   </section>
   <aside aria-label="음과 발음 선택">
@@ -195,7 +205,7 @@
         <p id="instruction"></p>
         <button id="relief" class="text-btn" hidden></button>
       </div>
-      <button id="check-open" class="outline"><i data-icon="hand"></i><span>내 몸의 느낌 확인하기</span><i data-icon="chevron"></i></button>
+      <button id="check-open" class="outline"><i data-icon="hand"></i><span>3D로 힘 빼기 전후 비교</span><i data-icon="chevron"></i></button>
     </section>
   </aside>
 </main>
@@ -246,13 +256,15 @@
   </form>
 </dialog>
 <dialog id="check-dialog" aria-labelledby="check-title">
-  <div class="row"><h2 id="check-title">어떤 느낌이 들었나요?</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
-  <p>아랫갈비 양옆에 손을 살짝 얹어 보세요. 소리를 시작할 때와 놓을 때의 차이를 떠올려 보세요.</p>
+  <div class="row"><h2 id="check-title">힘을 빼기 전과 후</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>평소처럼 한 번 소리를 내고, 3D 몸을 따라 어깨와 턱을 풀어요. 같은 음을 한 번 더 내면서 첫소리가 어떻게 시작되는지 느껴 보세요.</p>
+  <button id="check-pair" class="primary">같은 음으로 두 번 해 보기</button>
+  <p>다른 방법으로 연습하기</p>
   <div id="feelings">
-    <button data-feel="neck">이를 악물거나 목으로 밀었어요</button>
-    <button data-feel="side">첫소리에 옆구리가 확 굳었어요</button>
-    <button data-feel="unsure">잘 모르겠어요</button>
-    <button data-feel="easy">편하게 이어졌어요</button>
+    <button data-feel="neck">작은 허밍부터 시작</button>
+    <button data-feel="side">옆구리에 손 얹고 호흡하기</button>
+    <button data-feel="unsure">더 편한 음 찾기</button>
+    <button data-feel="easy">지금 연습 다시 하기</button>
   </div>
   <p id="feedback" role="status"></p>
   <div id="comfort" hidden>
@@ -265,6 +277,8 @@
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="row"><h2 id="help-title">3D 몸을 보며 따라 하기</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>허밍부터는 같은 소리를 두 번 내요. 첫 번째도 평소처럼 가볍게 내세요. 중간에는 소리를 쉬고 반대쪽 어깨 끝에 손을 얹어 올라갔다 내려오는 감각을 느껴 보세요. 턱을 편하게 열고 소리 없이 한숨을 내쉰 뒤 입술만 살짝 닫아요. 목을 누르거나 일부러 조이지 마세요.</p>
+  <p>어깨 움직임은 힘이 풀리는 감각을 익히는 예시예요. 어깨 위치나 음높이로 목 안의 긴장 정도를 알 수는 없어요. 차이가 없어도 괜찮아요. 불편한 동작은 건너뛰세요.</p>
   <p>처음이라면 ‘처음 배우기’에서 한 동작씩 연습하세요. 시범을 보고 준비 시간이 지나면 3D 몸을 따라 하세요. 내 차례에는 예시음이 꺼져요. 편한 음에서 시작하고, 불편하면 멈추세요.</p>
   <p>편한 음을 고르고 건반이나 스피커를 누르면 합성한 모음이 들려요. ‘따라 하기’를 누르고 들숨에 아랫갈비 양옆이 벌어지는지 느껴 보세요. 첫소리부터 편한 크기로 짧게 이어요.</p>
   <p>부위 이름을 누르면 확대돼요. 드래그나 방향키로 돌리고 두 손가락이나 확대 버튼으로 크기를 바꾸세요. 아래 단계 이름을 누르면 그 장면에서 멈춰요.</p>
@@ -277,6 +291,9 @@
   <details><summary>모형과 연습의 근거</summary>
     <p>호흡과 근육의 움직임은 학습용 예시예요. 색은 살펴볼 부위와 동작을 나타내요. 모형으로 실제 근육에 들어간 힘을 측정할 수는 없어요. 흰 성대의 진동은 느리게 재생해요.</p>
     <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">케임브리지 대학병원 허밍 연습</a>
+    <a href="https://www.ghc.nhs.uk/our-teams-and-services/adultslt/voice-therapy/">글로스터셔 NHS 어깨 이완 연습</a>
+    <a href="https://www.nhsfife.org/services/all-services/patient-advice/deconstriction-exercises/">NHS 파이프 하품과 소리 없는 한숨 연습</a>
+    <a href="https://www.cuh.nhs.uk/patient-information/muscular-flexibility-exercise-sheet/">케임브리지 대학병원 턱 이완 연습</a>
     <a href="https://www.cuh.nhs.uk/patient-information/breathing-exercises/">케임브리지 대학병원 호흡 연습</a>
     <a href="https://www.nhsfife.org/services/all-services/speech-and-language-therapy/supporting-you-to-find-your-authentic-voice/exploring-what-your-voice-can-do/tuning-in-to-your-pitch/">NHS 파이프 음높이 연습</a>
     <a href="assets/lesson-voice/CREDITS.txt">가수의 모음 녹음 출처와 이용 조건 (VocalSet)</a>
@@ -294,6 +311,6 @@
   <a href="classic.html">이전 발성 지도 열기</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script type="module" src="./studio.js?v=learn1"></script>
+<script type="module" src="./studio.js?v=relax1"></script>
 </body>
 </html>

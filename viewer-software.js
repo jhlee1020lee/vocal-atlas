@@ -35,6 +35,7 @@ export function createSoftwareRenderer(canvas) {
     }
     base.copy(part.material.color).convertLinearToSRGB();
     const red = 255*base.r, green = 255*base.g, blue = 255*base.b;
+    const touch=part.userData.touch,mask=touch&&geometry.attributes.touchMask.array;
     const target = pixels.data;
     const triangleCount = idx ? idx.length : count;
     for (let j = 0; j < triangleCount; j += 3) {
@@ -57,6 +58,16 @@ export function createSoftwareRenderer(canvas) {
           depth[i]=z;
           const shade=wa*v[a+3]+wb*v[b+3]+wc*v[c+3], k=i*4;
           const alpha = target[k+3] ? opacity : 1;
+          if(mask){
+            const hand=touch.reach*(wa*mask[a/2]+wb*mask[b/2]+wc*mask[c/2]);
+            const cap=touch.reach*(wa*mask[a/2+1]+wb*mask[b/2+1]+wc*mask[c/2+1]);
+            const skin=1-hand-cap;
+            target[k]=(red*skin+255*(.76*hand+touch.r*cap))*shade;
+            target[k+1]=(green*skin+255*(.77*hand+touch.g*cap))*shade;
+            target[k+2]=(blue*skin+255*(hand+touch.b*cap))*shade;
+            target[k+3]=255;
+            continue;
+          }
           target[k]=red*shade*alpha+target[k]*(1-alpha);
           target[k+1]=green*shade*alpha+target[k+1]*(1-alpha);
           target[k+2]=blue*shade*alpha+target[k+2]*(1-alpha);

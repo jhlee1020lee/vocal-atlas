@@ -90,11 +90,11 @@ export function describe(s,mode,index,focus){
 
 export function coaching({step,focus,mode,vowel,high,low,hum,finished,highBand,active}){
   const syllable='‘'+vowel.ko+'’';
-  if(finished)return ['내 몸에서 확인하기','소리를 놓으니 어땠나요?','목에 걸린 힘이 갑자기 풀렸나요? 첫소리에 옆구리가 이미 단단해졌는지도 떠올려 보세요.'];
+  if(finished)return ['힘 빼기 전후 비교','같은 음을 두 번 내 봐요','첫 번째는 평소처럼 소리 내요. 3D 몸을 따라 어깨와 턱을 푼 뒤 같은 소리를 한 번 더 내 봐요.'];
   if(step===0&&active===0)return ['들숨','어깨를 편안하게 두세요','가볍게 숨을 들이쉬고 말하듯 '+syllable+'를 낼 준비를 하세요.'];
   if(step===0)return ['들숨','아랫갈비 양옆에 손을 얹어요','어깨를 편히 두고 조용히 숨을 들이쉬세요. 양손 사이가 조금 벌어지는지 느껴 보세요.'];
   if(step===3)return ['힘 풀기','소리를 놓고 한 번 쉬어요','남은 숨을 끝까지 짜내지 않아도 돼요. 턱과 어깨에 힘이 남았는지 살펴보세요.'];
-  if(mode==='ease')return ['오른쪽만 따라 하세요','목으로 밀고 있나요?','왼쪽은 보기만 하세요. 오른쪽처럼 어금니를 떼고 '+syllable+'를 짧게 내요. 목을 조여야 소리가 이어지면 잠깐 쉬어요.'];
+  if(mode==='ease')return ['오른쪽만 따라 하세요','첫소리를 작게 내요','왼쪽은 보기만 하세요. 오른쪽처럼 어금니를 떼고 '+syllable+'를 짧게 내요. 목을 조여야 소리가 이어지면 잠깐 쉬어요.'];
   if(mode==='practice'){
     if(active===0)return ['기준음',name(low)+'에서 말하듯 '+syllable,'턱 밑과 어깨가 얼마나 편한지 기억해 두세요. 높은 음에서도 소리를 키우지 않아도 돼요.'];
     if(hum&&step===1)return ['허밍','입술만 살짝 붙여 ‘음~’','작은 소리로 '+name(high)+'까지 부드럽게 올라가세요. 어금니는 살짝 떨어져 있어요.'];

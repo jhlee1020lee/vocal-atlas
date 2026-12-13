@@ -184,8 +184,8 @@
   #lesson[data-lesson="2"] .lesson-scene,#lesson[data-lesson="3"] .lesson-scene{height:clamp(338px,calc(100svh - 447px),590px)}
   #lesson:is([data-phase=feedback],[data-phase=correct],[data-phase=rest]) .lesson-scene{height:clamp(237px,calc(100svh - 530px),450px)}
   #lesson:is([data-phase=feedback],[data-phase=correct],[data-phase=rest]) #melody{display:none}
-  #lesson:is([data-phase=demo],[data-phase=count],[data-phase=try],[data-phase=permission]) .lesson-header{display:none}
-  #lesson:is([data-phase=demo],[data-phase=count],[data-phase=try],[data-phase=permission]) #recordings{display:none}
+  #lesson:not([data-paused]):is([data-phase=demo],[data-phase=count],[data-phase=try],[data-phase=permission]) .lesson-header{display:none}
+  #lesson:not([data-paused]):is([data-phase=demo],[data-phase=count],[data-phase=try],[data-phase=permission]) #recordings{display:none}
 }
 @media(max-width:370px){
   nav button{font-size:13px}
@@ -205,4 +205,61 @@
   #lesson{--tabs:46px}
   .guide{padding-top:9px}
   #activity{gap:7px}
+}
+
+/* The silent comparison shares the lesson clock and camera. */
+#feel-now{padding:0 13px;background:#18383d;color:#a2f6db;border:1px solid #366562;white-space:nowrap;border-radius:12px;font-size:14px;gap:6px;font-weight:630}
+#feel-now svg{width:17px;height:19px}
+#feel-now:is([aria-pressed=true],:hover){opacity:1;background:#27544e}
+#feel-sequence{display:flex;align-items:center;gap:5px;list-style:none;padding:0;margin:0;counter-reset:pass}
+#feel-sequence li{counter-increment:pass;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:14px;color:#b7c4db;background:#1e293f;border-radius:9px;min-height:37px}
+#feel-sequence li:before{content:counter(pass);font-size:.87em;font-weight:690}
+#feel-sequence li[aria-current]{color:#a2f6db;background:#1e4042;box-shadow:inset 0 0 0 1px #377069;font-weight:680}
+#release-tip{padding:15px 0 19px;border-bottom:1px solid #303c53}
+#release-tip h2{font-size:24px;margin-bottom:12px}
+#release-guide{color:#cedaf2;line-height:1.65;min-height:3.3em}
+#lesson[data-phase=release] :is(.lesson-header,.lesson-goal,#learn-actions,#recordings,.learn-settings,#jaw-detail,.look-switch,#learn-anatomy){display:none}
+#lesson[data-phase=release] .lesson-bar>div:last-child{width:100%;justify-content:space-between}
+#lesson[data-phase=release] #live-round{color:var(--mint)}
+#teeth-detail{position:absolute;right:5%;top:8%;width:clamp(130px,18vw,235px);z-index:1;text-align:center;pointer-events:none}
+#teeth-detail div{border-radius:50%;aspect-ratio:1;overflow:hidden;box-shadow:0 0 0 1px #a7d6ff;background:#0e1b2b}
+#teeth-detail span{display:inline-block;margin-top:11px;color:#c4e2ff;font-size:14px;font-weight:600}
+#learn-result{white-space:pre-line}
+#check-pair{width:100%}
+@media(max-width:1000px){
+  #feel-now{padding:0 9px;font-size:13px}
+  #feel-sequence li{font-size:13px;gap:4px;min-height:32px}
+  #teeth-detail{right:3%;width:min(26vw,30%)}
+}
+@media(max-width:690px){
+  #feel-sequence{order:2}
+  #feel-now{border-radius:9px;font-size:12px}
+  #release-tip{padding:2px 0 4px;border:none;order:2}
+  #release-tip h2{display:none}
+  #release-guide{font-size:14px;line-height:1.55}
+  #teeth-detail{top:4%;width:min(27vw,15svh)}
+  #teeth-detail span{font-size:12px;margin-top:6px}
+  #lesson[data-phase=release] #live-action{font-size:min(5.2vw,21px)}
+  #lesson[data-phase=release] #live-caption{font-size:min(3.65vw,14px)}
+  #lesson[data-phase=release] #cue-labels button{font-size:11px}
+}
+@media(max-width:390px){
+  #feel-now i{display:none}
+  .lesson-bar,.lesson-bar>div{gap:3px}
+  .look-switch button{padding:5px 6px}
+  #lesson[data-phase=release] #cue-labels button{font-size:10px}
+}
+
+#hold-shoulders{width:100%;background:#203b40;border:1px solid #437b75;color:#b6f9e5;padding:13px 7px;border-radius:12px;font-weight:640;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;margin-top:14px}
+#hold-shoulders[aria-pressed=true]{color:#ffcdad;background:#4c332c;border-color:#bf8667}
+#hold-shoulders i svg{width:19px;height:19px}
+@media(max-width:690px){
+  #hold-shoulders{min-height:43px;margin-top:7px;padding:8px 5px;font-size:14px}
+  #release-guide{min-height:3.1em}
+  #lesson[data-phase=release] .lesson-scene{height:clamp(346px,calc(100svh - 418px),595px)}
+  #lesson[data-phase=release] .lesson-bar{position:absolute;inset:0 0 auto}
+  #lesson[data-phase=release] #teeth-detail{top:17%}
+  #lesson[data-phase=release] #tutor{margin-top:8px}
+  #lesson[data-phase=release] #activity{gap:6px}
+  #lesson[data-phase=release] #how-it-works{display:none}
 }

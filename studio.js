@@ -1,12 +1,12 @@
 import {vowels} from './guide.js';
 import {readSyllable} from './korean-syllable.js';
 import {icon} from './studio-icons.js';
-import {createBody,createFolds,defaultPose} from './studio-body.js?v=learn1';
-import {createLesson} from './studio-learn.js?v=learn1';
-import {createMouth} from './studio-mouth.js?v=lift1';
+import {createBody,createFolds,defaultPose} from './studio-body.js?v=relax1';
+import {createLesson} from './studio-learn.js?v=relax1';
+import {createMouth} from './studio-mouth.js?v=relax1';
 import {createVoice} from './studio-sound.js?v=lift1';
 import {createPitchMonitor} from './studio-pitch.js?v=learn1';
-import {hz,name,sol,clamp,band,stepAt,steps,duration,onset,release,poseAt,describe,coaching,humNote} from './studio-motion.js?v=lift1';
+import {hz,name,sol,clamp,band,stepAt,steps,duration,onset,release,poseAt,describe,coaching,humNote} from './studio-motion.js?v=relax1';
 
 const $=id=>document.getElementById(id);
 const all=selector=>Array.from(document.querySelectorAll(selector));
@@ -422,6 +422,11 @@ function setupDialogs(){
     openDialog('check-dialog');set($('feedback'),'');$('retry').hidden=true;$('comfort').hidden=true;
     all('[data-feel]').forEach(b=>press(b,false));
   };
+  $('check-pair').onclick=()=>{
+    const note=state[target()];
+    $('check-dialog').close();
+    changeMode('learn');lesson.pair(note);
+  };
   $('check-dialog').onclose=()=>{if(!playing)quiet();};
   $('easy-listen').onclick=()=>synth({hz:hz(Number($('easy-pitch').value)),vowel});
   $('review').onclick=()=>{pairTurn=highOnly?1:0;seek(2.08);};
@@ -440,7 +445,7 @@ function setupDialogs(){
     const feedback={
       neck:['소리를 멈추고 어금니를 살짝 떼세요. 편한 높이로 돌아와 작은 ‘음’에서 입을 열어 보세요.',lower?'반음 낮춰 허밍으로 시작':'이 음에서 작게 허밍하기'],
       side:['먼저 ‘스’ 하고 고르게 숨을 내쉬세요. 한 번 쉬고, 같은 느낌으로 모음을 짧게 이어 보세요.','옆구리를 보며 다시 하기'],
-      unsure:['편하게 말하는 높이를 골라 짧게 내 보세요. 그때보다 연습할 음에서 턱 밑이 굳거나 목으로 더 밀게 되나요?','편한 음부터 다시 연습'],
+      unsure:['평소에 ‘음, 그래’ 하고 대답할 때의 높이를 골라 보세요. 그 높이에서 작게 시작하세요.','편한 음부터 다시 연습'],
       easy:['같은 높이와 크기로 한 번 더 해 보세요. 소리를 끝낼 때도 턱이 편안한지 살펴보세요.','같은 음으로 한 번 더']
     }[feel];
     $('retry').hidden=false;set($('feedback'),feedback[0]);set($('retry'),feedback[1]);
