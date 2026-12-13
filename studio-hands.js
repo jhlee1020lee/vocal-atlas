@@ -24,19 +24,32 @@ export function bindHands(geometry){
     basis(axis,point(0,1,0)).multiply(basis(rest,point(1,0,0)).transpose()));
   const targetElbow=arm.clone().applyQuaternion(upper).add(shoulder);
   const delta=fore.clone().applyQuaternion(turn).add(targetElbow).sub(contact);
+  // Sweep the skin around a rounded centreline, rather than rotating every
+  // cross-section about a single point on the inside of the flexed elbow.
+  const upperSlope=arm.clone().divideScalar(arm.y);
+  const lowerSlope=fore.clone().divideScalar(fore.y);
+  const bentUpper=upperSlope.clone().applyQuaternion(upper);
+  const bentLower=lowerSlope.clone().applyQuaternion(turn);
   const moved=[],front=new Set();
   for(let i=0;i<pos.count;i++){
     const sign=Math.sign(pos.getX(i)),x=Math.abs(pos.getX(i)),y=pos.getY(i),z=pos.getZ(i);
     if(x<.15||y<.695||y>1.49)continue;
-    if(y<1.13&&x<.174+.03*blend((1.06-y)/.15))continue;
-    const w=Math.max(blend((x-.15)/.052),blend((1.19-y)/.07))*blend((1.484-y)/.094);
+    if(y<1.18&&x<.167+.03*blend((1.06-y)/.15))continue;
+    const inner=blend((x-.162)/.015)*blend((1.24-y)/.077);
+    const w=Math.max(blend((x-.15)/.052),inner)*blend((1.484-y)/.094);
     if(w<.001)continue;
     const source=point(x,y,z);
-    const joint=blend((1.17-y)/.137);
+    const distance=y-elbow.y;
+    const radius=.103;
+    const joint=unit(.5-distance/(2*radius));
     const twist=blend((1.095-y)/.173);
     const bone=upper.clone().slerp(turn,joint).slerp(palmTurn,twist);
-    const target=source.clone().sub(elbow).applyQuaternion(bone).add(targetElbow)
-      .addScaledVector(delta,-twist);
+    const axisOffset=(distance>0?upperSlope:lowerSlope).clone().multiplyScalar(distance);
+    const outward=source.clone().sub(elbow).sub(axisOffset).normalize();
+    const above=Math.max(distance-radius,0)+radius*(1-joint)**2;
+    const center=bentUpper.clone().multiplyScalar(above).addScaledVector(bentLower,distance-above);
+    const correction=center.sub(axisOffset.applyQuaternion(bone)).addScaledVector(delta,-twist);
+    const target=source.clone().sub(elbow).applyQuaternion(bone).add(targetElbow).add(correction);
     const distal=.908*(.894-y)+.418*(z-.008);
     const radial=.908*(z-.008)-.418*(.894-y);
     const arc=distal/.17-.14;
@@ -45,7 +58,15 @@ export function bindHands(geometry){
       contact.y+(x-.265)*.89-.017*arc,
       (.136-radial)*Math.sin(arc)
     );
-    const correction=palm.sub(target).multiplyScalar(blend((.953-y)/.086)).addScaledVector(delta,-twist);
+    correction.addScaledVector(palm.sub(target),blend((.966-y)/.111));
+    // The scan includes both sides of a thin skin layer. Keep the inward
+    // surface below the visible one when the arm twists around its axis.
+    const normal=new Vector3().fromBufferAttribute(geometry.attributes.normal,i);
+    normal.x*=sign;
+    if(normal.dot(outward)<0){
+      const inset=.009*blend((y-.879)/.055)*blend((1.32-y)/.11);
+      correction.addScaledVector(outward.applyQuaternion(bone),-inset);
+    }
     if(y<.93)front.add(i);
     moved.push({i,sign,source,bone,correction,offset:source.clone().sub(elbow),w,follow:blend((1.068-y)/.21)});
   }

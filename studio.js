@@ -1,10 +1,11 @@
 import {vowels} from './guide.js';
 import {readSyllable} from './korean-syllable.js';
 import {icon} from './studio-icons.js';
-import {createBody,createFolds,defaultPose} from './studio-body.js?v=lift1';
+import {createBody,createFolds,defaultPose} from './studio-body.js?v=learn1';
+import {createLesson} from './studio-learn.js?v=learn1';
 import {createMouth} from './studio-mouth.js?v=lift1';
 import {createVoice} from './studio-sound.js?v=lift1';
-import {createPitchMonitor} from './studio-pitch.js?v=lift1';
+import {createPitchMonitor} from './studio-pitch.js?v=learn1';
 import {hz,name,sol,clamp,band,stepAt,steps,duration,onset,release,poseAt,describe,coaching,humNote} from './studio-motion.js?v=lift1';
 
 const $=id=>document.getElementById(id);
@@ -22,7 +23,7 @@ try{
   if(data&&validNote(data.low)&&validNote(data.high)&&data.low<data.high){
     state.low=data.low;state.high=data.high;state.personal=!!data.personal;
     if(typeof data.text==='string'&&readSyllable(data.text))state.text=data.text.trim().normalize('NFC');
-    for(const k of ['base','upper','note','easeNote'])if(validNote(data[k]))state[k]=data[k];
+    for(const k of ['base','upper','note','easeNote','lessonNote'])if(validNote(data[k]))state[k]=data[k];
     if(Array.isArray(data.pair)&&data.pair.length===2&&data.pair.every(validNote)){
       [state.base,state.upper]=data.pair;
     }
@@ -39,7 +40,8 @@ function normalize(){
 }
 normalize();
 function save(){try{localStorage.setItem(stored,JSON.stringify(state));}catch{}}
-let mode=['practice','ease'].includes(params.get('mode'))?params.get('mode'):location.hash==='#compare'?'practice':'solo';
+let mode=['practice','ease','solo','learn'].includes(params.get('mode'))?params.get('mode'):location.hash==='#compare'?'practice':'learn';
+let lesson;
 let focus='body',camera=defaultPose(focus),selected='upper',method='direct',vowel;
 let speed=1,repeat=false,audible=true,inside=true,flow=true,labels=true,hands=false;
 let time=2.82,playing=false,preview=true,raf=0,start=0,noticeTimer,listenTimer;
@@ -82,7 +84,7 @@ function chooseFocus(next){
   draw();
 }
 function draw(){
-  if(!vowel)return;
+  if(!vowel||mode==='learn')return;
   document.body.dataset.labels=labels?'on':'off';
   document.body.dataset.inside=inside?'on':'off';
   const notes=mode==='practice'?[state.base,state.upper]:[state[target()],state[target()]];
@@ -301,6 +303,21 @@ function refresh(){
   document.body.dataset.mode=mode;
   document.body.dataset.paired=String(mode!=='solo');
   for(const b of all('nav button'))press(b,b.dataset.mode===mode);
+  document.querySelector('main').hidden=mode==='learn';
+  $('lesson').hidden=mode!=='learn';
+  set($('range-kind'),state.personal?'내 음역':'예시 음역');
+  set($('range-label'),name(state.low)+' ~ '+name(state.high));
+  if(mode==='learn'){
+    lesson??=createLesson(state,save,(next,lo,hi,syllable)=>{
+      state.text=syllable;
+      if(next==='practice'){state.base=lo;state.upper=hi;}
+      state.easeNote=hi;state.note=hi;
+      save();changeMode(next);
+    });
+    lesson.open(vowel);
+    return;
+  }
+  if(!presentations.length)addBody();
   if(mode!=='solo'&&presentations.length<2)addBody();
   if(presentations[1])presentations[1].host.hidden=mode==='solo';
   for(const [i,entry] of presentations.entries()){
@@ -309,7 +326,6 @@ function refresh(){
     entry.el('.body-mesh').setAttribute('aria-label',label+' 3D 몸. 방향키로 회전, 더하기와 빼기로 확대와 축소');
   }
   set($('pitch-heading'),mode==='practice'?'비교할 두 음':mode==='ease'?'두 몸이 낼 음':'연습할 음');
-  set($('range-label'),name(state.low)+' ~ '+name(state.high));
   $('notes').replaceChildren();fields().forEach(buildNote);piano();
   for(const button of all('#vowels button'))press(button,button.textContent===vowel.ko);
   const custom=state.text!==vowel.ko;
@@ -334,14 +350,20 @@ function refresh(){
   }
 }
 function changeMode(next){
+  if(mode==='learn')lesson?.close();
+  if(monitoring&&next==='learn')toggleMonitor();
+  pause();
   mode=next;selected='upper';
   const url=new URL(location.href);
-  if(mode==='solo')url.searchParams.delete('mode');else url.searchParams.set('mode',mode);
+  url.searchParams.set('mode',mode);
   url.hash='';history.replaceState(null,'',url);
-  refresh();chooseFocus('body');
+  refresh();
+  if(mode==='learn')return;
+  chooseFocus('body');
   if(mode==='practice')previewMotion(0,2.82);
 }
 function openDialog(id){
+  if(mode==='learn')lesson.suspend();
   if(monitoring)toggleMonitor();
   pause();draw();$(id).showModal();
 }
@@ -499,17 +521,17 @@ function wire(){
     save();refresh();revealStage();play();
   };
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){pause();if(monitoring)toggleMonitor();}
+    if(document.hidden){pause();if(monitoring)toggleMonitor();if(mode==='learn')lesson.suspend();}
   });
-  window.addEventListener('pagehide',()=>{pause();monitor.stop();});
+  window.addEventListener('pagehide',()=>{pause();monitor.stop();lesson?.suspend();});
   document.addEventListener('keydown',e=>{
     if(e.code==='Space'&&e.target===document.body&&!document.querySelector('dialog[open]')){
-      e.preventDefault();play();
+      e.preventDefault();if(mode==='learn')lesson.toggle();else play();
     }
   });
   setupDialogs();
 }
-wire();addBody();refresh();chooseFocus('body');
+wire();refresh();if(mode!=='learn')chooseFocus('body');
 
 // Show the direction of the breath once before the first interaction.
 // User input and the OS motion preference always take precedence.

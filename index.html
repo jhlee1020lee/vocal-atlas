@@ -9,21 +9,119 @@
   <link rel="icon" href="studio-mark.svg">
   <link rel="preload" href="vendor/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="studio.css?v=lift1">
+  <link rel="stylesheet" href="studio-learn.css?v=learn1">
 </head>
 <body>
 <header class="mast">
   <a class="brand" href="./" aria-label="Vocal Atlas 홈"><img src="studio-mark.svg" width="39" height="39" alt="">Vocal Atlas</a>
   <nav aria-label="연습 방법">
+    <button data-mode="learn">처음 배우기</button>
     <button data-mode="solo">발성 연습</button>
     <button data-mode="practice">두 음 비교</button>
     <button data-mode="ease">목 조임 비교</button>
   </nav>
   <div class="my-tools">
-    <button id="range-open" class="outline"><i data-icon="range"></i>내 음역<span id="range-label"></span></button>
+    <button id="range-open" class="outline"><i data-icon="range"></i><span id="range-kind">예시 음역</span><span id="range-label"></span></button>
     <button class="icon" id="help-open" aria-label="사용법과 참고 자료" title="사용법과 참고 자료"><i data-icon="help"></i></button>
   </div>
 </header>
-<main>
+<section id="lesson" aria-label="처음 배우는 발성" hidden>
+  <div id="course" aria-label="연습 순서" role="group"></div>
+  <div class="lesson-grid">
+    <div class="lesson-scene">
+      <div class="lesson-bar">
+        <div class="look-switch" role="group" aria-label="3D 시점">
+          <button data-look="auto">따라 보기</button><button data-look="face">얼굴</button><button data-look="side">옆구리</button>
+        </div>
+        <div>
+          <button id="learn-anatomy" class="icon" aria-label="근육과 폐 보기" title="근육과 폐 보기" aria-pressed="false"><i data-icon="layers"></i></button>
+          <button id="learn-reset" class="icon" aria-label="시점 초기화" title="시점 초기화"><i data-icon="reset"></i></button>
+        </div>
+      </div>
+      <div class="model" id="tutor">
+        <canvas class="body-mesh" tabindex="0" aria-label="발성 시범 3D 몸. 드래그나 방향키로 회전"></canvas>
+        <canvas class="projection" aria-hidden="true"></canvas>
+        <div class="loading" role="status">3D 몸을 준비하고 있어요</div>
+        <button id="jaw-detail" aria-label="얼굴 확대"><canvas class="jaw-zoom" aria-hidden="true"></canvas></button>
+        <div id="melody" hidden>
+          <span>음높이</span>
+          <svg viewBox="0 0 146 52" aria-hidden="true">
+            <path id="tone-line"></path>
+            <path id="tone-trace" pathLength="1"></path>
+            <circle id="tone-dot" r="5"></circle>
+          </svg>
+          <div><span>음</span><span id="tone-vowel">아</span></div>
+        </div>
+        <div id="ready-count" hidden></div>
+      </div>
+      <div class="live-instruction">
+        <div id="live-round"></div>
+        <div id="live-action" aria-live="polite"></div>
+        <div id="live-caption"></div>
+      </div>
+      <div class="lesson-time">
+        <button id="learn-back" class="icon" title="시범 다시 보기" aria-label="시범 다시 보기"><i data-icon="reset"></i></button>
+        <div class="cue-track">
+          <div id="cue-labels"></div>
+          <input type="range" id="learn-seek" min="0" max="6" step=".01" aria-label="동작을 천천히 돌려 보기">
+        </div>
+        <button id="learn-speed" title="재생 속도" aria-label="재생 속도" aria-pressed="false">1×</button>
+        <button id="learn-audio" class="icon" title="연습 소리" aria-label="연습 소리" aria-pressed="true"><i data-icon="volume"></i></button>
+      </div>
+    </div>
+    <div class="guide">
+      <div id="activity">
+        <div class="lesson-header">
+          <span id="learn-step"></span>
+          <button id="learn-speak" class="text-btn" hidden><i data-icon="volume"></i>설명 듣기</button>
+          <button id="pitch-open" class="text-btn"><i data-icon="range"></i><span></span><i data-icon="chevron"></i></button>
+        </div>
+        <div class="lesson-goal"><h1 id="learn-title"></h1><p id="learn-intro"></p></div>
+        <div id="learn-actions"></div>
+        <div id="recordings" hidden>
+          <label><span id="now-vowel"></span><select id="learn-vowel" aria-label="연습 모음"></select></label>
+          <button id="record-hear"><i data-icon="volume"></i><span></span></button>
+        </div>
+        <div class="learn-settings">
+          <button id="learn-note"><i data-icon="volume"></i><span></span></button>
+          <button id="learn-mic" aria-pressed="false"><i data-icon="mic"></i><span></span></button>
+        </div>
+        <div id="live-meter" hidden><div id="meter-value"></div><div id="meter-line"><b></b></div></div>
+        <div id="learn-hint" role="status"></div>
+        <div class="learn-controls">
+          <button id="learn-play" class="primary"><i data-icon="play"></i><span>시범 보고 따라 하기</span></button>
+          <button id="learn-skip" class="outline">바로 따라 하기</button>
+        </div>
+        <div id="how-it-works"></div>
+      </div>
+      <div id="after-take" hidden>
+        <div id="learn-result"></div>
+        <h2 id="learn-question" tabindex="-1"></h2>
+        <p id="learn-explain"></p>
+        <div id="learn-answers"></div>
+      </div>
+      <div class="rest-bar">
+        <span>목이 아프거나 불편하면 멈추세요.</span>
+        <button id="learn-rest"><i data-icon="pause"></i>쉬기</button>
+      </div>
+    </div>
+  </div>
+</section>
+<dialog id="pitch-dialog" aria-labelledby="pick-title">
+  <div class="row"><h2 id="pick-title">편한 시작음 찾기</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>말할 때처럼 작게 ‘음’을 내 보세요. 편하게 이어지는 높이에서 시작해요.</p>
+  <div class="tune-box">
+    <button id="tune-down" aria-label="시작음 반음 내리기" class="icon"><i data-icon="minus"></i></button>
+    <label><b id="tune-note"></b><small id="tune-name"></small><select id="tune-select" aria-label="시작음 선택"></select></label>
+    <button id="tune-up" aria-label="시작음 반음 올리기" class="icon"><i data-icon="plus"></i></button>
+    <button id="tune-hear" class="outline"><i data-icon="volume"></i>듣기</button>
+  </div>
+  <button id="tune-capture" class="outline"><i data-icon="mic"></i><span>내 ‘음’으로 찾기</span></button>
+  <p id="tune-status" role="status"></p>
+  <small>마이크를 켜면 이 기기에서 음높이만 추정해요. 목소리는 저장하거나 전송하지 않아요.</small>
+  <button id="tune-done" class="primary">이 음으로 시작</button>
+</dialog>
+<main hidden>
   <section class="workspace" aria-label="발성 동작">
     <div class="stage">
       <div class="bar">
@@ -167,6 +265,7 @@
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="row"><h2 id="help-title">3D 몸을 보며 따라 하기</h2><button data-close class="icon" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <p>처음이라면 ‘처음 배우기’에서 한 동작씩 연습하세요. 시범을 보고 준비 시간이 지나면 3D 몸을 따라 하세요. 내 차례에는 예시음이 꺼져요. 편한 음에서 시작하고, 불편하면 멈추세요.</p>
   <p>편한 음을 고르고 건반이나 스피커를 누르면 합성한 모음이 들려요. ‘따라 하기’를 누르고 들숨에 아랫갈비 양옆이 벌어지는지 느껴 보세요. 첫소리부터 편한 크기로 짧게 이어요.</p>
   <p>부위 이름을 누르면 확대돼요. 드래그나 방향키로 돌리고 두 손가락이나 확대 버튼으로 크기를 바꾸세요. 아래 단계 이름을 누르면 그 장면에서 멈춰요.</p>
   <details open><summary>두 몸을 비교할 때</summary>
@@ -179,6 +278,9 @@
     <p>호흡과 근육의 움직임은 학습용 예시예요. 색은 살펴볼 부위와 동작을 나타내요. 모형으로 실제 근육에 들어간 힘을 측정할 수는 없어요. 흰 성대의 진동은 느리게 재생해요.</p>
     <a href="https://www.cuh.nhs.uk/patient-information/humming-exercises/">케임브리지 대학병원 허밍 연습</a>
     <a href="https://www.cuh.nhs.uk/patient-information/breathing-exercises/">케임브리지 대학병원 호흡 연습</a>
+    <a href="https://www.nhsfife.org/services/all-services/speech-and-language-therapy/supporting-you-to-find-your-authentic-voice/exploring-what-your-voice-can-do/tuning-in-to-your-pitch/">NHS 파이프 음높이 연습</a>
+    <a href="assets/lesson-voice/CREDITS.txt">가수의 모음 녹음 출처와 이용 조건 (VocalSet)</a>
+    <a href="assets/lesson-voice/a-c4-f4.mp3">가수의 ‘아’ 원음으로 높이 변화 듣기 (도에서 파까지)</a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/9297674/">음높이와 모음에 따른 턱의 움직임</a>
     <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7775092/">노래할 때 음높이와 호흡의 관계</a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/27882556/">음높이와 후두 연골의 움직임</a>
@@ -192,6 +294,6 @@
   <a href="classic.html">이전 발성 지도 열기</a>
 </dialog>
 <div id="notice" role="status"></div>
-<script type="module" src="./studio.js?v=lift1"></script>
+<script type="module" src="./studio.js?v=learn1"></script>
 </body>
 </html>

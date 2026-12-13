@@ -6,7 +6,7 @@ import {bindSkinMotion} from './skin-motion.js';
 import {bindPracticeDeformation} from './practice-anatomy.js?v=ease';
 import {bindOuterTension, createEaseCutaway} from './ease-anatomy.js';
 import {diaphragmDrop} from './breath-motion.js?v=body-lens';
-import {bindHands} from './studio-hands.js?v=lift1';
+import {bindHands} from './studio-hands.js?v=learn1';
 import {bindJaw,aperture} from './studio-jaw.js?v=lift1';
 
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -230,10 +230,10 @@ export function createBody(host,onMove,onFocus){
     });
   }
   function position(){
-    const [center,span,minWidth]=frames[focus];
+    const [center,span,minWidth]=pose.frame||frames[focus];
     const half=Math.max(span,minWidth*height/width)*.5/pose.zoom;
     const wide=half*width/height;
-    const aim=new T.Vector3(0,center+pose.pan,focus==='mouth'?.04:focus==='larynx'?.013:0);
+    const aim=new T.Vector3(0,center+pose.pan,pose.frame?pose.frame[3]:focus==='mouth'?.04:focus==='larynx'?.013:0);
     camera.position.set(3*Math.sin(pose.yaw)*Math.cos(pose.pitch),3*Math.sin(pose.pitch),3*Math.cos(pose.yaw)*Math.cos(pose.pitch)).add(aim);
     camera.lookAt(aim);
     Object.assign(camera,{left:-wide,right:wide,top:half,bottom:-half});
@@ -249,6 +249,7 @@ export function createBody(host,onMove,onFocus){
     const ratio=clamp(height/570,.65,1.6)*(focus==='whole'?.65:1);
     ctx.save();ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
     for(const [i,route] of airRoutes.entries()){
+      if(state.lesson&&!state.inside&&i)continue;
       const screen=(!i&&state.hum?nasalRoute:route).map((v,k)=>{
         if(i||state.hum||k>20)return project(v);
         return project(v.clone().add(new T.Vector3(0,-.008*aperture(state)*Math.min(1,(20-k)/6),0)));
@@ -258,6 +259,7 @@ export function createBody(host,onMove,onFocus){
         const step=(state.travel*(i?1.65:1)+j/count)%1;
         const tip=direction===1?step:1-step;
         const k=clamp(Math.round(tip*70),0,70);
+        if(state.lesson&&!state.inside&&k>24)continue;
         const [x,y]=screen[k], [a,b]=screen[clamp(k-direction*(i?10:5),0,70)];
         const gradient=ctx.createLinearGradient(a,b,x,y);
         gradient.addColorStop(0,'rgba(72,244,241,0)');gradient.addColorStop(1,'rgba(117,255,235,.93)');
@@ -306,7 +308,7 @@ export function createBody(host,onMove,onFocus){
     queued=false;
     if(!ready||!width||!height||!state||!host.offsetWidth)return;
     position();
-    const colorKey=[state.load.toFixed(2),state.breath.toFixed(2),focus,state.inside].join('/');
+    const colorKey=[state.load.toFixed(2),state.breath.toFixed(2),focus,state.inside,state.lesson].join('/');
     if(previousColor!==colorKey){
       previousColor=colorKey;
       for(const skin of skins)skin.visible=focus!=='larynx';
@@ -327,6 +329,21 @@ export function createBody(host,onMove,onFocus){
           if(gl)mesh.material.uniforms.tint.value.copy(color).convertLinearToSRGB();
         }
         if(!state.inside&&mesh.name==='external-oblique'&&focus==='neck')mesh.visible=false;
+        if(state.lesson){
+          const ribs=mesh.name==='rib_bones',side=mesh.name==='external-oblique';
+          if(!state.inside)mesh.visible=state.lesson!=='voice'&&(side||ribs);
+          if(ribs||side){
+            const clear=state.inside;
+            const intensity=state.lesson==='together'?.62:1;
+            const alpha=clear?(ribs?.38:.79):intensity*((ribs?.37:.42)+.32*state.breath);
+            mesh.material.color.set(clear?(ribs?0xadc8f0:0xff976e):(ribs?0xa1dbee:0x49d9c8));
+            mesh.material.opacity=alpha;
+            if(gl){
+              mesh.material.uniforms.tint.value.copy(mesh.material.color).convertLinearToSRGB();
+              mesh.material.uniforms.alpha.value=alpha;
+            }
+          }
+        }
       }
     }
     for(const move of moves)move(state);

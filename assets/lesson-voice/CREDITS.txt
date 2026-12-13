@@ -1,0 +1,31 @@
+﻿가수의 모음 예시 녹음
+
+VocalSet의 가수 m7이 부른 다섯 모음에서 아래 구간을 골랐습니다.
+파일 이름의 음은 원래 녹음에서 들리는 대략적인 높이입니다.
+‘아’를 높여 부르는 예시도 한 번의 녹음에서 이어지는 구간입니다.
+가수의 음높이와 속도를 그대로 두고, 앞뒤 소리를 부드럽게 줄인 뒤
+재생 음량을 맞춰 MP3로 변환했습니다.
+
+VocalSet: A Singing Voice Dataset (v1.2)
+Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (2018).
+Proceedings of the 19th International Society for Music Information
+Retrieval Conference (ISMIR 2018).
+https://doi.org/10.5281/zenodo.1442513
+
+License for the recordings and these excerpts
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Source WAV files from the VocalSet long straight subset
+https://github.com/mblackman/vocalset-vowel-voicebanks/tree/main/source/vocalset
+
+Excerpt         Source recording          Start (s)    End (s)
+a-c4.mp3        m7_long_straight_a.wav       0.13       2.33
+i-c4.mp3        m7_long_straight_i.wav       4.14       6.34
+u-c4.mp3        m7_long_straight_u.wav       3.55       5.75
+e-c4.mp3        m7_long_straight_e.wav       3.24       5.44
+o-c4.mp3        m7_long_straight_o.wav       3.65       5.85
+a-c4-f4.mp3     m7_long_straight_a.wav       2.20       5.40
+
+Changes by Vocal Atlas: excerpting, fade-in and fade-out, gain adjustment,
+and conversion to 128 kbps mono MP3. Original pitch and timing retained.

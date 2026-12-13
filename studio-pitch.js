@@ -6,7 +6,7 @@ function noteName(hz){
 
 // YIN (de Cheveigné & Kawahara, 2002). Find a periodic minimum without
 // biasing the estimated pitch towards the note the learner selected.
-function createDetector(analyser,rate){
+export function createDetector(analyser,rate){
   const longest=Math.ceil(rate/24),shortest=Math.floor(rate/4600);
   analyser.fftSize=2**Math.ceil(Math.log2(2*longest+2));
   const buffer=new Float32Array(analyser.fftSize);
